@@ -81,6 +81,14 @@ function sched(upTo){
 function role(s,i){return s.o===i?'群主':(s.a.indexOf(i)>=0?'群管':(s.g1.indexOf(i)>=0?'1.0群管':'2.0群管'))}
 function cls(x){return x==='群主'?'o':(x.indexOf('群管')>=0?'a':'')}
 function mlabel(k){var y=+cfg.start.slice(0,4),m=+cfg.start.slice(5,7)-1+k;return (y+Math.floor(m/12))+'年'+(m%12+1)+'月'}
+// 第2次起（k>=1），每月25日（美东时间）才开放抽签；第1次不限制
+function lockInfo(k){
+  if(k<1)return {locked:false};
+  var y=+cfg.start.slice(0,4),m=+cfg.start.slice(5,7)-1+k,yy=y+Math.floor(m/12),mm=m%12+1;
+  var open=yy+'-'+(mm<10?'0':'')+mm+'-25',today;
+  try{today=new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York'}).format(new Date())}catch(e){today=new Date().toISOString().slice(0,10)}
+  return {locked:today<open,text:mm+'月25日'}
+}
 function curMonth(){var N=cfg.names.length;for(var k=0;;k++){if(rev.filter(function(x){return x.m===k}).length<N)return k}}
 function render(){
   if(!ready)return;var A=$('app');
@@ -109,7 +117,7 @@ function render(){
       cfg.names.forEach(function(n,i){var tk=rev.some(function(x){return x.m===k&&x.i===i});h+='<option value="'+i+'"'+(tk?' disabled':'')+(String(i)===selI?' selected':'')+'>'+esc(n)+(tk?'(已抽)':'')+'</option>'});
       h+='</select><input id="pin" type="password" inputmode="numeric" maxlength="6" placeholder="4到6位数字密码" style="margin-top:8px"><div class="mut" style="margin-top:4px">首次使用时,输入的数字会成为你的密码,请记住;以后每月都用它。</div>';
     }
-    h+='<button id="go"'+(busy?' disabled':'')+'>抽签</button>';
+    var lk=lockInfo(k);if(lk.locked)h+='<div class="mut" style="text-align:center;margin-bottom:8px">'+mlabel(k)+'的抽签从'+lk.text+'开放</div>';h+='<button id="go"'+((busy||lk.locked)?' disabled':'')+'>抽签</button>';
   }
   h+='<div id="msg">'+esc(msgT)+'</div></div>';
   h+='<div class="card"><div class="mut" style="margin-bottom:6px">本月结果(自动刷新)</div><table><tr><th>成员</th><th>结果</th></tr>';
@@ -118,7 +126,7 @@ function render(){
   if(k>0){h+='<div class="card"><div class="mut" style="margin-bottom:6px">历史</div><table><tr><th>月份</th><th>群主</th><th>群管</th><th>1.0群管</th><th>2.0群管</th></tr>';
     for(var j=k-1;j>=0;j--)h+='<tr><td>'+mlabel(j)+'</td><td class="o">'+esc(cfg.names[S[j].o])+'</td><td class="a">'+S[j].a.map(function(x){return esc(cfg.names[x])}).join('、')+'</td><td class="a">'+S[j].g1.map(function(x){return esc(cfg.names[x])}).join('、')+'</td><td class="a">'+S[j].g2.map(function(x){return esc(cfg.names[x])}).join('、')+'</td></tr>';
     h+='</table></div>'}
-  h+='<div class="mut">规则:每月1群主+2群管;其余4人分成两组,各2人,分别担任扯谈Duke群1.0、2.0群管;7个月一轮,每人1次群主、2次群管;尽量避开上月在任者。</div>';
+  h+='<div class="mut">规则:每月1群主+2群管;其余4人分成两组,各2人,分别担任扯谈Duke群1.0、2.0群管;7个月一轮,每人1次群主、2次群管;尽量避开上月在任者。第2次起,每月25日开放抽签。</div>';
   A.innerHTML=h;
   if($('sel'))$('sel').onchange=function(){selI=this.value};
   if($('go'))$('go').onclick=reveal;
@@ -150,7 +158,7 @@ function inputs(){
   return [i,p];
 }
 async function claim(){var x=inputs();if(x)await call('rotation_claim',x[0],x[1],false)}
-async function reveal(){var x=inputs();if(x)await call('rotation_draw',x[0],x[1],true)}
+async function reveal(){if(lockInfo(curMonth()).locked)return;var x=inputs();if(x)await call('rotation_draw',x[0],x[1],true)}
 async function load(){
   try{
     var a=await api('rotation_cfg?select=*&id=eq.1'),b=await api('rotation_reveals?select=m,i');
