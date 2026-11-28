@@ -137,10 +137,12 @@ async function call(fn,i,p,anim){
   if(anim){var t=0,iv=setInterval(function(){var e=$('me');if(e)e.textContent=['群主','群管','1.0群管','2.0群管'][t%4];t++},80);
     await new Promise(function(r){setTimeout(r,1000)});clearInterval(iv)}
   try{var r=await api('rpc/'+fn,{method:'POST',body:JSON.stringify({p_i:i,p_pin:p})});var j=await r.json();
-    if(j&&j.ok){me=i;pin=p;try{localStorage.setItem('rot_me',JSON.stringify({i:i,pin:p}))}catch(e){}}else fail(j)}
+    if(j&&j.ok){me=i;pin=p;try{localStorage.setItem('rot_me',JSON.stringify({i:i,pin:p}))}catch(e){}notify(fn==='rotation_claim'?'claim':'draw')}else fail(j)}
   catch(e){msgT='网络错误,请重试'}
   busy=false;last='';await load();
 }
+// 认领/抽签成功后通知后台检查是否全部完成；是否发邮件、发不发都由后台判断，失败也不影响使用
+function notify(kind){try{fetch(SB+'/functions/v1/notify-rotation',{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+KEY,'Content-Type':'application/json'},body:JSON.stringify({kind:kind})}).catch(function(){})}catch(e){}}
 function inputs(){
   var i=me,p=pin;
   if(i<0){if(selI===''){say('请先选择你的名字');return null}i=+selI;p=($('pin')||{}).value||''}
