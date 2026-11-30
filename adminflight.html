@@ -102,6 +102,10 @@
     border-radius:10px; padding:16px 18px; margin-bottom:14px;
   }
   .group-card.preview{border-left-color:var(--navy-soft);}
+  .group-card.expired{opacity:.55; border-left-color:var(--line); background:transparent;}
+  .group-card.expired h3{color:var(--ink-soft);}
+  .expired-divider{margin:18px 0 10px; font-size:12px; color:var(--ink-soft);}
+  .expired-tag{display:inline-block; font-size:11px; padding:1px 8px; border-radius:10px; border:1px solid var(--line); color:var(--ink-soft);}
   .group-card h3{margin:0 0 2px; font-size:14px; color:var(--navy);}
   .group-card .meta{font-size:12px; color:var(--ink-soft); margin-bottom:10px;}
   .member{
@@ -330,6 +334,13 @@
     }
   }
 
+  function flightDateTime(row){
+    return new Date(`${row.flight_date}T${row.flight_time}`);
+  }
+  function isExpired(row){
+    return flightDateTime(row).getTime() < Date.now();
+  }
+
   function fmtTime(d){
     return d.toLocaleString('zh-CN', {
       month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false
@@ -349,7 +360,8 @@
       saved[r.group_id].existing.push(r);
       saved[r.group_id].times.push(targetTime(r).getTime());
     });
-    const savedList = Object.values(saved);
+    // expired groups are inactive: nobody joins them
+    const savedList = Object.values(saved).filter(g => !g.existing.every(isExpired));
 
     const remaining = [];
     for (const item of allUngrouped){
@@ -541,22 +553,37 @@
       if (!grouped[r.group_id]) grouped[r.group_id] = [];
       grouped[r.group_id].push(r);
     });
-    const groupIds = Object.keys(grouped).sort();
+    const groupIds = Object.keys(grouped);
 
     if (!groupIds.length){
       area.innerHTML = '<div class="empty-state">暂无 · none yet</div>';
       return;
     }
 
-    area.innerHTML = groupIds.map(gid => `
+    // earliest flight time of each group; a group is expired when every member's flight has passed
+    const firstTime = gid => Math.min(...grouped[gid].map(m => flightDateTime(m).getTime()));
+    const expiredGroup = gid => grouped[gid].every(isExpired);
+    const active = groupIds.filter(g => !expiredGroup(g)).sort((a, b) => firstTime(a) - firstTime(b));
+    const expired = groupIds.filter(g => expiredGroup(g)).sort((a, b) => firstTime(b) - firstTime(a));
+
+    const activeCard = gid => `
       <div class="group-card">
         <h3>${escapeHtml(gid)} · ${grouped[gid].length}人</h3>
         <div class="meta">
           <button class="btn danger small" data-ungroup="${escapeHtml(gid)}">取消分组 Ungroup</button>
         </div>
         ${grouped[gid].map(m => memberLine(m)).join('')}
-      </div>
-    `).join('');
+      </div>`;
+    const expiredCard = gid => `
+      <div class="group-card expired">
+        <h3>${escapeHtml(gid)} · ${grouped[gid].length}人</h3>
+        <div class="meta"><span class="expired-tag">已过期 · 已失活 Expired</span></div>
+        ${grouped[gid].map(m => memberLine(m)).join('')}
+      </div>`;
+
+    area.innerHTML =
+      active.map(activeCard).join('') +
+      (expired.length ? `<div class="expired-divider">已过期分组 Expired groups · ${expired.length}</div>` + expired.map(expiredCard).join('') : '');
 
     area.querySelectorAll('[data-ungroup]').forEach(btn => {
       btn.addEventListener('click', async () => {
