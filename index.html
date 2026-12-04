@@ -13354,62 +13354,12 @@ async function rejectPendingItem(id, filePath) {
 <!-- ===== 申请加入微信家长群（页面底部，登录后隐藏） ===== -->
 <div id="wechat-group-section" style="max-width:480px; margin:16px auto 0; padding:0 16px 24px;">
   <div style="background:#fff; border:1px solid #d0d8e8; border-radius:10px; padding:22px 24px; box-shadow:0 2px 10px rgba(1,33,105,0.07);">
-    <div style="font-size:15px; font-weight:700; color:#012169; margin-bottom:6px;">申请加入扯谈Duke群体系家长群</div>
-    <div style="font-size:12px; color:#888; margin-bottom:16px;">尚未加入扯谈Duke群体系？请选择您希望申请的家长群，点击后跳转至申请表单填写。</div>
-    <div style="margin-bottom:12px;">
-      <select id="wechat-group-select"
-        style="width:100%; box-sizing:border-box; padding:9px 12px; border:1px solid #ccc; border-radius:6px; font-size:14px; outline:none; background:#fff; color:#333;"
-        onchange="handleWechatGroupChange(this.value)">
-        <option value="">请选择希望申请的群</option>
-        <option value="grade_2031">Duke 2031 本科家长群</option>
-        <option value="grade_2030">Duke 2030 本科家长群</option>
-        <option value="grade_2029">Duke 2029 本科家长群</option>
-        <option value="grade_2028">Duke 2028 本科家长群</option>
-        <option value="grade_2027">Duke 2027 本科家长群</option>
-        <option value="grade_grad">研究生家长群</option>
-        <option value="premed">Duke Pre-med群</option>
-        <option value="full">扯谈Duke群</option>
-        <option value="hub">扯谈Duke群1.0</option>
-        <option value="hub">扯谈Duke群2.0</option>
-        <option value="bayarea">SF Bay Area Duke Families</option>
-      </select>
-    </div>
-    <!-- 扯谈Duke群满员提示 -->
-    <div id="wechat-full-notice" style="display:none; background:#fff8e1; border:1px solid #ffe082; border-radius:8px; padding:12px 14px; margin-bottom:12px; font-size:13px; color:#7a5800; line-height:1.7;">
-      扯谈Duke群是扯谈Duke家长群体系中第一个不同年级家长在一起的综合群，目前已接近满员，不再接受申请加入，谢谢！
-    </div>
-    <!-- 扯谈Duke群1.0/2.0 提示 -->
-    <div id="wechat-hub-notice" style="display:none; background:#e8f0fb; border:1px solid #b0c4e8; border-radius:8px; padding:12px 14px; margin-bottom:12px; font-size:13px; color:#012169; line-height:1.8;">
-      扯谈Duke群1.0和2.0是在校生家长综合群，<strong>不接受毕业生家长的申请</strong>。申请加入的家长须已经在自己孩子对应年级的家长群中。如符合条件，请点击下方按钮填写申请。
-    </div>
-    <!-- 1.0/2.0 互斥询问框 -->
-    <div id="hub-qbox" style="display:none; background:#fff8e1; border:1px solid #ffe082; border-radius:8px; padding:12px 14px; margin-bottom:12px; font-size:13px; color:#5a4000; line-height:1.7;">
-      <div id="hub-question-text" style="margin-bottom:10px; font-weight:600;"></div>
-      <div style="display:flex; gap:10px;">
-        <button type="button" id="hub-btn-yes" onclick="handleHubAnswer('yes')"
-          style="flex:1; padding:8px; border:1px solid #c9a84c; border-radius:6px; background:#fff; color:#5a4000; font-size:13px; cursor:pointer;">是</button>
-        <button type="button" id="hub-btn-no" onclick="handleHubAnswer('no')"
-          style="flex:1; padding:8px; border:1px solid #c9a84c; border-radius:6px; background:#fff; color:#5a4000; font-size:13px; cursor:pointer;">否</button>
-      </div>
-      <div id="hub-answer-msg" style="margin-top:8px; font-size:12px; min-height:16px;"></div>
-    </div>
-    <div id="hub-already-in" data-stage="grade" data-confirmed="" style="display:none;"></div>
-    <!-- 年级群：是否已在该群询问框 -->
-    <div id="grade-qbox" style="display:none; background:#fff8e1; border:1px solid #ffe082; border-radius:8px; padding:12px 14px; margin-bottom:12px; font-size:13px; color:#5a4000; line-height:1.7;">
-      <div id="grade-question-text" style="margin-bottom:10px; font-weight:600;"></div>
-      <div style="display:flex; gap:10px;">
-        <button type="button" id="grade-btn-yes" onclick="handleGradeAnswer('yes')"
-          style="flex:1; padding:8px; border:1px solid #c9a84c; border-radius:6px; background:#fff; color:#5a4000; font-size:13px; cursor:pointer;">是，我已在该群</button>
-        <button type="button" id="grade-btn-no" onclick="handleGradeAnswer('no')"
-          style="flex:1; padding:8px; border:1px solid #c9a84c; border-radius:6px; background:#fff; color:#5a4000; font-size:13px; cursor:pointer;">否，我还未加入</button>
-      </div>
-      <div id="grade-answer-msg" style="margin-top:8px; font-size:12px; min-height:16px;"></div>
-    </div>
-    <button id="wechat-group-btn" onclick="goToGroupForm()"
+    <div style="font-size:15px; font-weight:700; color:#012169; margin-bottom:6px;">申请加入家长群</div>
+    <div style="font-size:12px; color:#888; margin-bottom:16px;">尚未加入？点击下方按钮，跳转至申请表单填写。</div>
+    <button id="wechat-group-btn" onclick="window.location.href='https://dukeparents.org/form2031.html'"
       style="width:100%; padding:10px; background:#012169; color:#fff; border:none; border-radius:8px; font-size:14px; font-weight:600; cursor:pointer;">
-      前往申请表单
+      Duke 2031 本科家长群
     </button>
-    <p id="wechat-group-msg" style="text-align:center; margin:10px 0 0; font-size:13px; min-height:18px; color:#c0392b;"></p>
   </div>
 </div>
 
