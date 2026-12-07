@@ -135,6 +135,14 @@
   th.sortable .arrow{font-size:11px;opacity:.7;margin-left:3px;}
   #unmatchedArea{overflow-x:auto;-webkit-overflow-scrolling:touch;}
   #unmatchedArea table{min-width:900px;}
+
+  .summary-bar{display:grid; grid-template-columns:repeat(5,1fr); gap:10px; margin:12px 0 6px;}
+  .summary-item{background:var(--card); border:1px solid var(--line); border-radius:10px; padding:10px 12px; text-align:center;}
+  .summary-item .num{font-size:24px; font-weight:700; color:var(--navy); line-height:1.2;}
+  .summary-item .num.ok{color:var(--ok);}
+  .summary-item .lbl{font-size:12px; color:var(--ink-soft); margin-top:2px;}
+  .summary-item .sub{font-size:11px; color:var(--ink-soft);}
+  @media (max-width:640px){ .summary-bar{grid-template-columns:repeat(3,1fr);} }
 </style>
 </head>
 <body>
@@ -188,6 +196,7 @@
     </div>
 
     <div id="loadStatus" class="status-line"></div>
+    <div class="summary-bar" id="summaryBar"></div>
 
     <div class="section-title">配对预览（未保存）<span class="en">Preview (not saved yet)</span></div>
     <div id="previewArea"><div class="empty-state">点击"运行配对"生成分组预览 · Click "Run matching" to preview groups</div></div>
@@ -277,6 +286,32 @@
 
   document.getElementById('refreshBtn').addEventListener('click', () => loadData());
 
+  // ---------------- Summary bar ----------------
+  function renderSummary(){
+    const el = document.getElementById('summaryBar');
+    if (!el) return;
+    const total = currentRows.length;
+    const matchedRows = currentRows.filter(r => r.group_id);
+    const groupMap = {};
+    matchedRows.forEach(r => { (groupMap[r.group_id] = groupMap[r.group_id] || []).push(r); });
+    const gids = Object.keys(groupMap);
+    const expiredN = gids.filter(g => groupMap[g].every(isExpired)).length;
+    const pending = currentRows.filter(r => !r.group_id && !r.skip_match).length;
+    const skipped = currentRows.filter(r => !r.group_id && r.skip_match).length;
+    const item = (num, zh, en, cls, sub) => `
+      <div class="summary-item">
+        <div class="num ${cls || ''}">${num}</div>
+        <div class="lbl">${zh} · ${en}</div>
+        ${sub ? `<div class="sub">${sub}</div>` : ''}
+      </div>`;
+    el.innerHTML =
+      item(total, '总登记', 'Total') +
+      item(matchedRows.length, '已配组人数', 'Matched', 'ok') +
+      item(gids.length, '组数', 'Groups', '', expiredN ? `含 ${expiredN} 个已过期` : '') +
+      item(pending, '待匹配', 'Pending') +
+      item(skipped, '已跳过', 'Skipped');
+  }
+
   // ---------------- Load data ----------------
   async function loadData(skipAuto){
     const statusEl = document.getElementById('loadStatus');
@@ -318,6 +353,7 @@
       }
     }
 
+    renderSummary();
     renderSavedGroups();
     renderUnmatched();
     renderSkipped();
