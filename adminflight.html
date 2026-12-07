@@ -377,6 +377,31 @@
     return flightDateTime(row).getTime() < Date.now();
   }
 
+  // Same person = same email (case-insensitive); fall back to phone digits, then name
+  function personKey(row){
+    const e = (row.email || '').trim().toLowerCase();
+    if (e) return 'e:' + e;
+    const p = (row.phone || '').replace(/\D/g, '');
+    if (p) return 'p:' + p;
+    return 'n:' + (row.student_name || '').trim().toLowerCase();
+  }
+  // An ungrouped entry is superseded when the same person submitted again for the same date (later created_at wins)
+  function isSuperseded(row){
+    return currentRows.some(o => o.id !== row.id
+      && personKey(o) === personKey(row)
+      && o.flight_date === row.flight_date
+      && new Date(o.created_at) > new Date(row.created_at));
+  }
+  function groupHasDuplicatePerson(members){
+    const seen = new Set();
+    for (const m of members){
+      const k = personKey(m);
+      if (seen.has(k)) return true;
+      seen.add(k);
+    }
+    return false;
+  }
+
   function fmtTime(d){
     return d.toLocaleString('zh-CN', {
       month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false
@@ -386,7 +411,7 @@
   // ---------------- Join existing groups (shared by manual run and auto-join) ----------------
   function computeJoins(windowMin, maxSize){
     const allUngrouped = currentRows
-      .filter(r => !r.group_id && !r.skip_match)
+      .filter(r => !r.group_id && !r.skip_match && !isSuperseded(r))
       .map(r => ({ row: r, t: targetTime(r) }))
       .sort((a, b) => a.t - b.t);
 
@@ -404,6 +429,9 @@
       let best = null, bestGap = Infinity;
       for (const g of savedList){
         if (g.times.length >= maxSize) continue;
+        // never put the same person into one group twice
+        const k = personKey(item.row);
+        if (g.existing.some(m => personKey(m) === k) || g.added.some(m => personKey(m) === k)) continue;
         const gap = Math.min(...g.times.map(tm => Math.abs(item.t.getTime() - tm))) / 60000;
         if (gap <= windowMin && gap < bestGap){ best = g; bestGap = gap; }
       }
@@ -456,6 +484,7 @@
       }
       const last = current[current.length - 1];
       const gapMin = (item.t - last.t) / 60000;
+      if (current.some(x => personKey(x.row) === personKey(item.row))) continue; // same person: skip duplicate
       if (gapMin <= windowMin && current.length < maxSize){
         current.push(item);
       } else {
@@ -602,10 +631,13 @@
     const active = groupIds.filter(g => !expiredGroup(g)).sort((a, b) => firstTime(a) - firstTime(b));
     const expired = groupIds.filter(g => expiredGroup(g)).sort((a, b) => firstTime(b) - firstTime(a));
 
+    const dupTag = gid => groupHasDuplicatePerson(grouped[gid])
+      ? '<span class="expired-tag" style="background:#fdecea;color:var(--error);">⚠ 同一人重复登记 Duplicate person</span> ' : '';
     const activeCard = gid => `
       <div class="group-card">
         <h3>${escapeHtml(gid)} · ${grouped[gid].length}人</h3>
         <div class="meta">
+          ${dupTag(gid)}
           <button class="btn danger small" data-ungroup="${escapeHtml(gid)}">取消分组 Ungroup</button>
         </div>
         ${grouped[gid].map(m => memberLine(m)).join('')}
