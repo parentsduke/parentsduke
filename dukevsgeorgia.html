@@ -219,6 +219,10 @@ li.top .rank{color:var(--gold)}
     return{pts:p1+p2+p3,txt:(ok?'胜负 40':'胜负 0')+' + 分差差 '+md+'（'+p2+'）+ 总分差 '+td+'（'+p3+'）'};
   }
 
+  function trophy(n){
+    var c={1:'#e0a100',2:'#9aa5b1',3:'#b87333'}[n],t={1:'金杯',2:'银杯',3:'铜杯'}[n];
+    return '<svg viewBox="0 0 24 24" width="20" height="20" role="img" aria-label="'+t+'" style="vertical-align:-4px;margin-right:6px"><path d="M7 3h10v6a5 5 0 0 1-10 0z" fill="'+c+'"/><path d="M7 5H4v2a3 3 0 0 0 3 3M17 5h3v2a3 3 0 0 1-3 3" fill="none" stroke="'+c+'" stroke-width="1.8" stroke-linecap="round"/><rect x="11" y="14" width="2" height="4" fill="'+c+'"/><rect x="8" y="18" width="8" height="3" rx="1" fill="'+c+'"/></svg>';
+  }
   function render(){
     var ul=$('#list'),fin=$('#final'),me=myName();
     if(result){fin.hidden=false;fin.textContent='终场 Duke '+result.duke+' : '+result.uga+' Georgia';$('#board-title').textContent='排行榜（'+picks.length+' 人）'}
@@ -232,7 +236,7 @@ li.top .rank{color:var(--gold)}
       if(!result||r.pts!==prev){rank=i+1;prev=r.pts}
       var isMe=me&&r.p.name===me;
       return '<li class="'+(isMe?'me ':'')+(result&&rank===1?'top':'')+'"><span class="rank">'+(result?rank:'·')+'</span>'+
-        '<span class="who">'+esc(r.p.name)+(isMe?'<small>我</small>':'')+'</span>'+
+        '<span class="who">'+(result&&rank<=3?trophy(rank):'')+esc(r.p.name)+(isMe?'<small>我</small>':'')+'</span>'+
         (result?'<span class="pts">'+r.pts+' 分</span>':'<span></span>')+
         '<span></span><span class="pick"><span class="d">'+r.p.duke+'</span> : <span class="u">'+r.p.uga+'</span></span><span></span>'+
         (result?'<p class="detail">'+esc(r.txt)+'</p>':'')+'</li>';
