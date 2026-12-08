@@ -132,9 +132,9 @@ li.top .rank{color:var(--gold)}
   <p class="rule">每人一个预测，名字请填你在看球群里的微信名，用同一个名字再交一次就是修改，开赛后 30 分钟截止（美东 21:30）。赛后算分：猜中胜负 40 分；分差越接近最多 40 分（每差 1 分扣 4 分）；总分越接近最多 20 分（每差 1 分扣 2 分）；比分全中 100 分。</p>
   <ol id="list"><li class="empty">加载中…</li></ol>
 
-  <section class="admin" id="admin" hidden>
+  <section class="admin" id="admin">
     <h2>录入终场比分（管理员）</h2>
-    <p class="rule">只有在网址后面加 ?admin 才会看到这一栏。口令在 Supabase 的函数里校验。</p>
+    <p class="rule">赛后由管理员填入真实比分，需要口令。</p>
     <div class="res">
       <input id="a-pass" type="password" autocomplete="off" placeholder="口令" style="width:120px">
       <span>Duke</span><input id="a-d" type="number" inputmode="numeric" min="0" max="199">
@@ -273,7 +273,6 @@ li.top .rank{color:var(--gold)}
     }).then(function(){busy=false;btn()});
   });
 
-  if(/[?&]admin\b/.test(location.search))$('#admin').hidden=false;
   $('#a-go').addEventListener('click',function(){
     var pw=$('#a-pass').value,d=$('#a-d').value,u=$('#a-u').value,m=$('#a-msg');
     if(!pw||d===''||u===''){m.textContent='请填口令和两队比分。';return}
