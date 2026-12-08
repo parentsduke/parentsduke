@@ -132,6 +132,18 @@ li.top .rank{color:var(--gold)}
   <p class="rule">每人一个预测，名字请填你在看球群里的微信名，用同一个名字再交一次就是修改，开赛后 30 分钟截止（美东 21:30）。赛后算分：猜中胜负 40 分；分差越接近最多 40 分（每差 1 分扣 4 分）；总分越接近最多 20 分（每差 1 分扣 2 分）；比分全中 100 分。</p>
   <ol id="list"><li class="empty">加载中…</li></ol>
 
+  <section class="admin" id="admin" hidden>
+    <h2>录入终场比分（管理员）</h2>
+    <p class="rule">只有在网址后面加 ?admin 才会看到这一栏。口令在 Supabase 的函数里校验。</p>
+    <div class="res">
+      <input id="a-pass" type="password" autocomplete="off" placeholder="口令" style="width:120px">
+      <span>Duke</span><input id="a-d" type="number" inputmode="numeric" min="0" max="199">
+      <span>Georgia</span><input id="a-u" type="number" inputmode="numeric" min="0" max="199">
+      <button id="a-go">保存比分</button>
+    </div>
+    <p class="msg" id="a-msg" aria-live="polite"></p>
+  </section>
+
   <p class="foot">只是猜比分的小游戏，不涉及任何真实下注。有链接的人都能看到名字和预测。</p>
 </main>
 
@@ -259,6 +271,16 @@ li.top .rank{color:var(--gold)}
     }).catch(function(e){
       $('#msg').textContent=locked()||e.status===401||e.status===403?'提交被拒绝：可能已经过了截止时间。':'没提交成功，请稍后再试。';
     }).then(function(){busy=false;btn()});
+  });
+
+  if(/[?&]admin\b/.test(location.search))$('#admin').hidden=false;
+  $('#a-go').addEventListener('click',function(){
+    var pw=$('#a-pass').value,d=$('#a-d').value,u=$('#a-u').value,m=$('#a-msg');
+    if(!pw||d===''||u===''){m.textContent='请填口令和两队比分。';return}
+    m.textContent='保存中…';
+    api('rpc/set_result',{method:'POST',body:JSON.stringify({p_code:pw,p_duke:cl(d),p_uga:cl(u)})})
+    .then(function(){m.textContent='已保存，排行榜已更新。';return load()})
+    .catch(function(){m.textContent='没保存成功：口令不对，或 Supabase 里还没建 set_result 函数。'});
   });
 
   draw();
