@@ -31,7 +31,7 @@ h1{font-family:var(--num);font-size:34px;line-height:1.1;margin:0 0 4px;letter-s
 .status.warn{border-color:var(--uga);color:var(--uga)}
 .name{display:flex;gap:8px;align-items:center;margin:0 0 12px}
 .name label{font-size:14px;color:var(--mute);white-space:nowrap}
-.name input{flex:1;min-width:0;min-height:44px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--ink);font:inherit;font-size:16px;padding:0 12px}
+.name select,.name input{flex:1;min-width:0;min-height:44px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--ink);font:inherit;font-size:16px;padding:0 12px}
 .board{display:grid;grid-template-columns:1fr 1fr;gap:0;background:var(--panel);border:2px solid var(--ink);border-radius:6px;overflow:hidden}
 .side{padding:12px 10px 14px;text-align:center}
 .side+.side{border-left:2px solid var(--ink)}
@@ -88,12 +88,12 @@ li.top .rank{color:var(--gold)}
 <main>
   <h1>Duke vs Georgia 猜比分</h1>
   <p class="sub">12 月 8 日 美东 21:00，Jimmy V Classic，麦迪逊广场花园，ESPN 转播</p>
-  <div class="must" role="note"><strong>看球群的朋友们一起来玩</strong>看球群是为了把有兴趣的家长集中在一起，一起看球、轻松聊天。每场比赛都来猜一个比分，只需点击加减按钮，几秒就能完成。大家一起热闹才有意思。如果累计三次都没参与竞猜，我们就请你先退出看球群，欢迎以后想玩了再回来。</div>
+  <div class="must" role="note"><strong>看球群的朋友们一起来玩</strong>看球群是为了把有兴趣的家长集中在一起，一起看球、轻松聊天。每场比赛都来猜一个比分，页面已经做到最简：选名字、点几下加减、提交，十几秒就能完成。如果连这几秒都不愿意花，那多半也不是真想一起看球。大家一起热闹才有意思。如果累计三次都没参与竞猜，我们就请你先退出看球群，欢迎以后想玩了再回来。</div>
   <p class="status" id="status" role="status">正在读取大家的预测…</p>
 
   <div class="name">
     <label for="nick">看球群微信名</label>
-    <input id="nick" maxlength="20" autocomplete="nickname" placeholder="填你在看球群里的微信名">
+    <select id="nick"><option value="">选你在看球群里的微信名</option></select>
   </div>
 
   <section class="board" aria-label="我的预测比分">
@@ -129,7 +129,7 @@ li.top .rank{color:var(--gold)}
 
   <h2 id="board-title">大家的预测</h2>
   <p class="final" id="final" hidden></p>
-  <p class="rule">每人一个预测，名字请填你在看球群里的微信名，用同一个名字再交一次就是修改，开赛后 30 分钟截止（美东 21:30）。赛后算分：猜中胜负 40 分；分差越接近最多 40 分（每差 1 分扣 4 分）；总分越接近最多 20 分（每差 1 分扣 2 分）；比分全中 100 分。</p>
+  <p class="rule">每人一个预测，从下拉菜单选你的微信名，再交一次就是修改，开赛后 30 分钟截止（美东 21:30）。赛后算分：猜中胜负 40 分；分差越接近最多 40 分（每差 1 分扣 4 分）；总分越接近最多 20 分（每差 1 分扣 2 分）；比分全中 100 分。</p>
   <ol id="list"><li class="empty">加载中…</li></ol>
 
   <section class="admin" id="admin">
@@ -163,7 +163,7 @@ li.top .rank{color:var(--gold)}
   function locked(){return Date.now()>=TIPOFF}
   function esc(s){return String(s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
   function setStatus(t,warn){var s=$('#status');s.textContent=t||'';s.className='status'+(warn?' warn':'')}
-  function myName(){return $('#nick').value.trim().slice(0,20)}
+  function myName(){return $('#nick').value}
   function mine(){var n=myName();for(var i=0;i<picks.length;i++)if(picks[i].name===n)return picks[i];return null}
 
   function draw(){
@@ -204,6 +204,8 @@ li.top .rank{color:var(--gold)}
     var p=mine();if(p&&!dirty){st.d=p.duke;st.u=p.uga;draw()}
     if(p)$('#msg').textContent='这个名字已经有预测了，再提交会覆盖它。';else $('#msg').textContent='';
   });
+  var NAMES=["Andy Wang", "Beryl", "蔡启昌 杜爸-Noah28-T-上海", "CB", "陈重峰", "Debbie", "dtian", "杜妈Isa -28Noah-SH", "恩惠", "Gary Song", "Haixia 杜妈-William 30P-MD", "Hongbin", "janelzhang", "Jason 杜爸-Lucas-30P-CA", "Jinglin", "Joyce", "萌Laura", "mera", "Michael S.H. 张", "moyan", "倩-杜妈- Ryan27-T-NY", "Qinghua", "QQ 杜妈 AK 27T  28P NC", "Richard", "Sabrina东", "Shirley Fong", "踢球吧-26-OH", "VON_杜妈_Leo‘27_T_NJ", "WayneD-KEV-24-OH", "吴秦", "XingMei'25NC", "Xinmin", "豫栋 杜爸-Daniel 30T-SC", "ZL"];
+  NAMES.forEach(function(n){var o=document.createElement('option');o.value=n;o.textContent=n;$('#nick').appendChild(o)});
   try{var saved=localStorage.getItem(NKEY);if(saved)$('#nick').value=saved}catch(e){}
 
   function grade(g,a){
