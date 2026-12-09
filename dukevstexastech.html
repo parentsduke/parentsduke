@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Duke vs Texas Tech 猜比分</title>
+<meta name="claude:search" content="Duke 对 Texas Tech 篮球赛的多人猜比分小游戏（Supabase 版）。每人填名字提交一个预测，赛后输入真实比分自动出排行榜。外观像体育馆计分牌，蓝红两色。也叫比分预测、score predictor、排行榜。">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&display=swap">
+<style>
+:root{
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+  --bg:#fff;--panel:#fff;--ink:#0b1a3a;--mute:#566684;--line:#cbd4e3;
+  --duke:#1747c9;--uga:#c8102e;--ok:#0b7a43;--gold:#a86b00;
+  --num:"Barlow Condensed","Arial Narrow",Impact,sans-serif;
+  --txt:system-ui,-apple-system,"PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){--bg:#081128;--panel:#0f1d3d;--ink:#eaf0ff;--mute:#9fb0d3;--line:#223463;--duke:#6f97ff;--uga:#ff6578;--ok:#4fd08a;--gold:#f0b43c}
+}
+:root[data-theme="dark"]{--bg:#081128;--panel:#0f1d3d;--ink:#eaf0ff;--mute:#9fb0d3;--line:#223463;--duke:#6f97ff;--uga:#ff6578;--ok:#4fd08a;--gold:#f0b43c}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--txt);line-height:1.5}
+main{max-width:640px;margin:0 auto;padding:20px 16px 40px}
+h1{font-family:var(--num);font-size:34px;line-height:1.1;margin:0 0 4px;letter-spacing:.01em}
+.sub{margin:0 0 18px;color:var(--mute);font-size:14px}
+.status{margin:0 0 14px;padding:10px 12px;border-radius:6px;background:var(--panel);border:1px solid var(--line);font-size:14px}
+.status:empty{display:none}
+.status.warn{border-color:var(--uga);color:var(--uga)}
+.name{display:flex;gap:8px;align-items:center;margin:0 0 12px}
+.name label{font-size:14px;color:var(--mute);white-space:nowrap}
+.name select,.name input{flex:1;min-width:0;min-height:44px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--ink);font:inherit;font-size:16px;padding:0 12px}
+.board{display:grid;grid-template-columns:1fr 1fr;gap:0;background:var(--panel);border:2px solid var(--ink);border-radius:6px;overflow:hidden}
+.side{padding:12px 10px 14px;text-align:center}
+.side+.side{border-left:2px solid var(--ink)}
+.team{font-size:15px;font-weight:600;color:var(--mute)}
+.side.d .big{color:var(--duke)}
+.side.u .big{color:var(--uga)}
+.big{width:100%;border:0;background:transparent;text-align:center;font-family:var(--num);font-weight:700;font-size:clamp(84px,26vw,132px);line-height:1;padding:0;margin:2px 0 6px;-moz-appearance:textfield;appearance:textfield}
+.big::-webkit-outer-spin-button,.big::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.big:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid var(--duke);outline-offset:2px}
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+button{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;min-height:44px;cursor:pointer}
+button:active{transform:translateY(1px)}
+.steps button{font-family:var(--num);font-size:20px;font-weight:600;padding:0}
+.read{margin:14px 0;padding:14px;background:var(--panel);border:1px solid var(--line);border-radius:6px}
+.read dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:15px}
+.read dt{color:var(--mute)}
+.read dd{margin:0;font-weight:600}
+.hint{margin:10px 0 0;font-size:13px;color:var(--mute)}
+.warn{color:var(--uga)}
+.cta{width:100%;min-height:52px;font-size:17px;font-weight:700;background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.cta:disabled{opacity:.4;cursor:not-allowed}
+.msg{margin:8px 0 0;font-size:14px;color:var(--mute);min-height:1.5em}
+h2{font-size:18px;margin:28px 0 10px}
+.rule{font-size:13px;color:var(--mute);margin:0 0 12px}
+ol{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+li{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:10px 12px;display:grid;grid-template-columns:34px 1fr auto;gap:4px 10px;align-items:center}
+li.me{border-color:var(--duke);border-width:2px}
+.rank{font-family:var(--num);font-size:24px;font-weight:700;color:var(--mute);text-align:center}
+li.top .rank{color:var(--gold)}
+.who{font-weight:600;overflow-wrap:anywhere}
+.who small{font-weight:400;color:var(--mute);font-size:12px;margin-left:6px}
+.pick{font-family:var(--num);font-size:24px;font-weight:700;white-space:nowrap}
+.pick .d{color:var(--duke)}.pick .u{color:var(--uga)}
+.pts{font-family:var(--num);font-size:26px;font-weight:700;color:var(--ok);text-align:right}
+.detail{grid-column:2 / -1;margin:0;font-size:12px;color:var(--mute)}
+.empty{display:block;color:var(--mute);font-size:14px}
+.admin{margin-top:28px;padding:14px;background:var(--panel);border:1px dashed var(--line);border-radius:6px}
+.admin h2{margin:0 0 6px}
+.res{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.res input{width:72px;min-height:44px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);font:inherit;font-size:18px;text-align:center}
+.res span{color:var(--mute);font-size:14px}
+.res button{padding:0 14px}
+.final{margin:0 0 12px;padding:12px;border-radius:6px;background:var(--ink);color:var(--bg);text-align:center;font-family:var(--num);font-size:26px;font-weight:700}
+.foot{margin-top:24px;font-size:12px;color:var(--mute)}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){button:active{transform:none}}
+
+.must{margin:0 0 14px;padding:12px 14px;border-radius:6px;border:2px solid var(--uga);background:var(--panel);font-size:15px}
+.must strong{display:block;margin:0 0 4px;color:var(--uga);font-size:16px}
+.cfg{margin:0 0 14px;padding:12px;border-radius:6px;border:2px solid var(--uga);background:var(--panel);font-size:14px}
+</style>
+</head>
+<body>
+<main>
+  <h1>Duke vs Texas Tech 猜比分</h1>
+  <p class="sub">12 月 21 日（周一）美东 19:00，麦迪逊广场花园，Prime Video 转播</p>
+  <div class="must" role="note"><strong>看球群的朋友们一起来玩</strong>看球群是为了把有兴趣的家长集中在一起，一起看球、轻松聊天。每场比赛都来猜一个比分，页面已经做到最简：选名字、点几下加减、提交，十几秒就能完成。如果连这十几秒都不愿意花，那多半也不是真想一起看球。大家一起热闹才有意思。如果累计三次都没参与竞猜，我们就请你先退出看球群，欢迎以后想玩了再回来。</div>
+  <p class="status" id="status" role="status">正在读取大家的预测…</p>
+
+  <div class="name">
+    <label for="nick">看球群微信名</label>
+    <select id="nick"><option value="">选你在看球群里的微信名</option></select>
+  </div>
+
+  <section class="board" aria-label="我的预测比分">
+    <div class="side d">
+      <div class="team">Duke</div>
+      <input class="big" id="d" type="number" inputmode="numeric" min="0" max="199" aria-label="Duke 预测得分">
+      <div class="steps" data-t="d">
+        <button data-s="-5" aria-label="Duke 减 5">−5</button><button data-s="-1" aria-label="Duke 减 1">−1</button>
+        <button data-s="1" aria-label="Duke 加 1">+1</button><button data-s="5" aria-label="Duke 加 5">+5</button>
+      </div>
+    </div>
+    <div class="side u">
+      <div class="team">Texas Tech</div>
+      <input class="big" id="u" type="number" inputmode="numeric" min="0" max="199" aria-label="Texas Tech 预测得分">
+      <div class="steps" data-t="u">
+        <button data-s="-5" aria-label="Texas Tech 减 5">−5</button><button data-s="-1" aria-label="Texas Tech 减 1">−1</button>
+        <button data-s="1" aria-label="Texas Tech 加 1">+1</button><button data-s="5" aria-label="Texas Tech 加 5">+5</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="read" aria-live="polite">
+    <dl>
+      <dt>胜负</dt><dd id="r-win"></dd>
+      <dt>总分</dt><dd id="r-total"></dd>
+    </dl>
+    <p class="hint">两队都是赛季前十的强队（目前 Duke 第 6、Texas Tech 第 8）。去年 12 月同一个球馆，Texas Tech 以 82-81 险胜 Duke。</p>
+  </section>
+
+  <button class="cta" id="save" disabled>提交我的预测</button>
+  <p class="msg" id="msg" aria-live="polite"></p>
+
+  <h2 id="board-title">大家的预测</h2>
+  <p class="final" id="final" hidden></p>
+  <p class="rule">每人一个预测，从下拉菜单选你的微信名，再交一次就是修改，开赛后 30 分钟截止（美东 19:30）。赛后算分：猜中胜负 40 分；两队比分越接近真实比分越高，最多 60 分（两队各自差的分数相加，每差 1 分扣 3 分）；比分全中 100 分。同分时，两队比分差合计更小的排前面，再同分则先提交的排前面。</p>
+  <ol id="list"><li class="empty">加载中…</li></ol>
+
+  <section class="admin" id="admin">
+    <h2>录入终场比分（管理员）</h2>
+    <p class="rule">赛后由管理员填入真实比分，需要口令。</p>
+    <div class="res">
+      <input id="a-pass" type="password" autocomplete="off" placeholder="口令" style="width:120px">
+      <span>Duke</span><input id="a-d" type="number" inputmode="numeric" min="0" max="199">
+      <span>Texas Tech</span><input id="a-u" type="number" inputmode="numeric" min="0" max="199">
+      <button id="a-go">保存比分</button>
+    </div>
+    <p class="msg" id="a-msg" aria-live="polite"></p>
+  </section>
+
+  <p class="foot">只是猜比分的小游戏，不涉及任何真实下注。有链接的人都能看到名字和预测。</p>
+</main>
+
+<script>
+(function(){
+  // ===== 填上你的 Supabase 项目信息（Project Settings → API）=====
+  var SUPABASE_URL='https://ritglkwqpwlcjwemhfqd.supabase.co';
+  var SUPABASE_ANON_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJpdGdsa3dxcHdsY2p3ZW1oZnFkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzE3MzEyMTQsImV4cCI6MjA4NzMwNzIxNH0.TqjETAEGcWTd2CbvkMnmfm6bKHLtZHjXbsy3dtPuEB8'; // anon / public key
+  // =============================================================
+  var TIPOFF=Date.UTC(2026,11,22,0,30,0), NKEY='dgu-name';
+  var $=function(s){return document.querySelector(s)};
+  var st={d:84,u:70}, picks=[], result=null, loaded=false, dirty=false, busy=false;
+  var H={'apikey':SUPABASE_ANON_KEY,'Authorization':'Bearer '+SUPABASE_ANON_KEY,'Content-Type':'application/json'};
+  var configured=/^https:\/\//.test(SUPABASE_URL)&&SUPABASE_ANON_KEY.indexOf('YOUR_')!==0;
+
+  function cl(n){n=Math.round(Number(n));if(!isFinite(n))n=0;return Math.max(0,Math.min(199,n))}
+  function locked(){return Date.now()>=TIPOFF}
+  function esc(s){return String(s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+  function setStatus(t,warn){var s=$('#status');s.textContent=t||'';s.className='status'+(warn?' warn':'')}
+  function myName(){return $('#nick').value}
+  function mine(){var n=myName();for(var i=0;i<picks.length;i++)if(picks[i].name===n)return picks[i];return null}
+
+  function draw(){
+    $('#d').value=st.d;$('#u').value=st.u;
+    var m=st.d-st.u,t=st.d+st.u,w=$('#r-win'),tt=$('#r-total');
+    w.className='';
+    if(m>0)w.textContent='Duke 赢 '+m+' 分';
+    else if(m<0)w.textContent='Texas Tech 赢 '+(-m)+' 分';
+    else{w.textContent='平局：篮球会进加时，请调整比分';w.className='warn'}
+    tt.textContent=t+' 分';
+    btn();
+  }
+  function btn(){
+    var b=$('#save');
+    if(locked()){b.disabled=true;b.textContent='提交已截止（开赛后 30 分钟）';return}
+    b.textContent=mine()?'更新我的预测':'提交我的预测';
+    b.disabled=!configured||!loaded||busy||st.d===st.u||!myName();
+  }
+
+  document.querySelectorAll('.steps').forEach(function(box){
+    box.addEventListener('click',function(e){
+      var b=e.target.closest('button');if(!b)return;
+      var k=box.getAttribute('data-t');st[k]=cl(st[k]+Number(b.getAttribute('data-s')));dirty=true;draw();
+    });
+  });
+  ['d','u'].forEach(function(k){
+    var el=$('#'+k);
+    el.addEventListener('input',function(){if(el.value==='')return;st[k]=cl(el.value);dirty=true;draw()});
+    el.addEventListener('blur',function(){el.value=st[k]});
+    el.addEventListener('focus',function(){el.select()});
+  });
+  $('#nick').addEventListener('input',function(){render();btn()});
+  $('#nick').addEventListener('change',function(){
+    var p=mine();if(p&&!dirty){st.d=p.duke;st.u=p.uga;draw()}
+    if(p)$('#msg').textContent='这个名字已经有预测了，再提交会覆盖它。';else $('#msg').textContent='';
+  });
+  var NAMES=["Andy Wang", "Beryl", "蔡启昌 杜爸-Noah28-T-上海", "CB", "陈重峰", "Debbie", "dtian", "杜妈Isa -28Noah-SH", "恩惠", "Gary Song", "Haixia 杜妈-William 30P-MD", "Hongbin", "janelzhang", "Jason 杜爸-Lucas-30P-CA", "Jinglin", "Joyce", "萌Laura", "mera", "Michael S.H. 张", "moyan", "倩-杜妈- Ryan27-T-NY", "Qinghua", "QQ 杜妈 AK 27T  28P NC", "Richard", "Sabrina东", "Shirley Fong", "踢球吧-26-OH", "VON_杜妈_Leo‘27_T_NJ", "WayneD-KEV-24-OH", "吴秦", "XingMei'25NC", "Xinmin", "豫栋 杜爸-Daniel 30T-SC", "ZL"];
+  NAMES.forEach(function(n){var o=document.createElement('option');o.value=n;o.textContent=n;$('#nick').appendChild(o)});
+  try{var saved=localStorage.getItem(NKEY);if(saved)$('#nick').value=saved}catch(e){}
+
+  function grade(g,a){
+    var ok=Math.sign(g.duke-g.uga)===Math.sign(a.duke-a.uga);
+    var e1=Math.abs(g.duke-a.duke),e2=Math.abs(g.uga-a.uga);
+    var p1=ok?40:0,p2=Math.max(0,60-3*(e1+e2));
+    return{pts:p1+p2,txt:(ok?'胜负 40':'胜负 0')+' + 比分差 '+e1+'+'+e2+'（'+p2+'）'};
+  }
+
+  function trophy(n){
+    var c={1:'#e0a100',2:'#9aa5b1',3:'#b87333'}[n],t={1:'金杯',2:'银杯',3:'铜杯'}[n];
+    return '<svg viewBox="0 0 24 24" width="20" height="20" role="img" aria-label="'+t+'" style="vertical-align:-4px;margin-right:6px"><path d="M7 3h10v6a5 5 0 0 1-10 0z" fill="'+c+'"/><path d="M7 5H4v2a3 3 0 0 0 3 3M17 5h3v2a3 3 0 0 1-3 3" fill="none" stroke="'+c+'" stroke-width="1.8" stroke-linecap="round"/><rect x="11" y="14" width="2" height="4" fill="'+c+'"/><rect x="8" y="18" width="8" height="3" rx="1" fill="'+c+'"/></svg>';
+  }
+  function render(){
+    var ul=$('#list'),fin=$('#final'),me=myName();
+    if(result){fin.hidden=false;fin.textContent='终场 Duke '+result.duke+' : '+result.uga+' Texas Tech';$('#board-title').textContent='排行榜（'+picks.length+' 人）'}
+    else{fin.hidden=true;$('#board-title').textContent='大家的预测（'+picks.length+' 人）'}
+    if(!loaded)return;
+    if(!picks.length){ul.innerHTML='<li class="empty">还没有人提交。填好名字和比分，第一个提交吧。</li>';return}
+    var rows=picks.map(function(p){var r={p:p,t:Date.parse(p.created_at)||0};if(result){var g=grade(p,result);r.pts=g.pts;r.txt=g.txt;r.td=Math.abs(p.duke-result.duke)+Math.abs(p.uga-result.uga)}return r});
+    if(result)rows.sort(function(a,b){return b.pts-a.pts||a.td-b.td||a.t-b.t});else rows.sort(function(a,b){return a.t-b.t});
+    var prev=null,rank=0;
+    ul.innerHTML=rows.map(function(r,i){
+      rank=i+1;
+      var isMe=me&&r.p.name===me;
+      return '<li class="'+(isMe?'me ':'')+(result&&rank===1?'top':'')+'"><span class="rank">'+(result?rank:'·')+'</span>'+
+        '<span class="who">'+(result&&rank<=3?trophy(rank):'')+esc(r.p.name)+(isMe?'<small>我</small>':'')+'</span>'+
+        (result?'<span class="pts">'+r.pts+' 分</span>':'<span></span>')+
+        '<span></span><span class="pick"><span class="d">'+r.p.duke+'</span> : <span class="u">'+r.p.uga+'</span></span><span></span>'+
+        (result?'<p class="detail">'+esc(r.txt)+'</p>':'')+'</li>';
+    }).join('');
+  }
+
+  function api(path,opt){
+    opt=opt||{};opt.headers=Object.assign({},H,opt.headers||{});
+    return fetch(SUPABASE_URL.replace(/\/$/,'')+'/rest/v1/'+path,opt).then(function(r){
+      if(!r.ok)return r.text().then(function(t){var e=new Error(t);e.status=r.status;throw e});
+      return r.status===204||r.status===201?null:r.json();
+    });
+  }
+
+  function load(){
+    return Promise.all([
+      api('picks_tt?select=name,duke,uga,created_at&order=created_at.asc'),
+      api('result_tt?select=duke,uga&id=eq.1')
+    ]).then(function(res){
+      picks=(res[0]||[]).map(function(p){return{name:String(p.name),duke:cl(p.duke),uga:cl(p.uga),created_at:p.created_at}});
+      var r=(res[1]||[])[0];result=r&&r.duke!=null&&r.uga!=null?{duke:cl(r.duke),uga:cl(r.uga)}:null;
+      loaded=true;setStatus(locked()?'提交已截止（开赛后 30 分钟），预测已锁定。':'');
+      var p=mine();if(p&&!dirty){st.d=p.duke;st.u=p.uga;draw()}
+      render();btn();
+    }).catch(function(){
+      setStatus(loaded?'刷新失败，显示的可能不是最新。':'读取不到预测，请检查网络后刷新页面。',true);
+      if(!loaded)$('#list').innerHTML='<li class="empty">无法读取预测。</li>';
+    });
+  }
+
+  $('#save').addEventListener('click',function(){
+    var name=myName();
+    if(!configured||locked()||st.d===st.u||!name||busy)return;
+    busy=true;btn();$('#msg').textContent='提交中…';
+    api('picks_tt?on_conflict=name',{method:'POST',headers:{'Prefer':'resolution=merge-duplicates,return=minimal'},
+      body:JSON.stringify({name:name,duke:st.d,uga:st.u,updated_at:new Date().toISOString()})})
+    .then(function(){
+      try{localStorage.setItem(NKEY,name)}catch(e){}
+      $('#msg').textContent='已提交：Duke '+st.d+' : '+st.u+' Texas Tech。截止前还可以用同一个名字修改。';dirty=false;
+      return load();
+    }).catch(function(e){
+      $('#msg').textContent=locked()||e.status===401||e.status===403?'提交被拒绝：可能已经过了截止时间。':'没提交成功，请稍后再试。';
+    }).then(function(){busy=false;btn()});
+  });
+
+  $('#a-go').addEventListener('click',function(){
+    var pw=$('#a-pass').value,d=$('#a-d').value,u=$('#a-u').value,m=$('#a-msg');
+    if(!pw||d===''||u===''){m.textContent='请填口令和两队比分。';return}
+    m.textContent='保存中…';
+    api('rpc/set_result_tt',{method:'POST',body:JSON.stringify({p_code:pw,p_duke:cl(d),p_uga:cl(u)})})
+    .then(function(){m.textContent='已保存，排行榜已更新。';return load()})
+    .catch(function(){m.textContent='没保存成功：口令不对，或 Supabase 里还没建 set_result_tt 函数。'});
+  });
+
+  draw();
+  if(!configured){setStatus('页面还没连上 Supabase：请在代码里填写 SUPABASE_URL 和 SUPABASE_ANON_KEY。',true);$('#list').innerHTML='<li class="empty">未配置。</li>';return}
+  load();
+  setInterval(function(){if(!document.hidden)load()},30000);
+  document.addEventListener('visibilitychange',function(){if(!document.hidden)load()});
+})();
+</script>
+</body>
+</html>
