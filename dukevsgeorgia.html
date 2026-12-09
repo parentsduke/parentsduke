@@ -132,7 +132,7 @@ li.top .rank{color:var(--gold)}
 
   <h2 id="board-title">大家的预测</h2>
   <p class="final" id="final" hidden></p>
-  <p class="rule">每人一个预测，从下拉菜单选你的微信名，再交一次就是修改，开赛后 30 分钟截止（美东 21:30）。赛后算分：猜中胜负 40 分；分差越接近最多 40 分（每差 1 分扣 4 分）；总分越接近最多 20 分（每差 1 分扣 2 分）；比分全中 100 分。</p>
+  <p class="rule">每人一个预测，从下拉菜单选你的微信名，再交一次就是修改，开赛后 30 分钟截止（美东 21:30）。赛后算分：猜中胜负 40 分；两队比分越接近真实比分越高，最多 60 分（两队各自差的分数相加，每差 1 分扣 3 分）；比分全中 100 分。同分时，两队比分差合计更小的排前面，再同分则先提交的排前面。</p>
   <ol id="list"><li class="empty">加载中…</li></ol>
 
   <section class="admin" id="admin">
@@ -212,11 +212,10 @@ li.top .rank{color:var(--gold)}
   try{var saved=localStorage.getItem(NKEY);if(saved)$('#nick').value=saved}catch(e){}
 
   function grade(g,a){
-    if(g.duke===a.duke&&g.uga===a.uga)return{pts:100,txt:'比分全中'};
     var ok=Math.sign(g.duke-g.uga)===Math.sign(a.duke-a.uga);
-    var md=Math.abs((g.duke-g.uga)-(a.duke-a.uga)),td=Math.abs((g.duke+g.uga)-(a.duke+a.uga));
-    var p1=ok?40:0,p2=Math.max(0,40-4*md),p3=Math.max(0,20-2*td);
-    return{pts:p1+p2+p3,txt:(ok?'胜负 40':'胜负 0')+' + 分差差 '+md+'（'+p2+'）+ 总分差 '+td+'（'+p3+'）'};
+    var e1=Math.abs(g.duke-a.duke),e2=Math.abs(g.uga-a.uga);
+    var p1=ok?40:0,p2=Math.max(0,60-3*(e1+e2));
+    return{pts:p1+p2,txt:(ok?'胜负 40':'胜负 0')+' + 比分差 '+e1+'+'+e2+'（'+p2+'）'};
   }
 
   function trophy(n){
@@ -229,11 +228,11 @@ li.top .rank{color:var(--gold)}
     else{fin.hidden=true;$('#board-title').textContent='大家的预测（'+picks.length+' 人）'}
     if(!loaded)return;
     if(!picks.length){ul.innerHTML='<li class="empty">还没有人提交。填好名字和比分，第一个提交吧。</li>';return}
-    var rows=picks.map(function(p){var r={p:p,t:Date.parse(p.created_at)||0};if(result){var g=grade(p,result);r.pts=g.pts;r.txt=g.txt}return r});
-    if(result)rows.sort(function(a,b){return b.pts-a.pts||a.t-b.t});else rows.sort(function(a,b){return a.t-b.t});
+    var rows=picks.map(function(p){var r={p:p,t:Date.parse(p.created_at)||0};if(result){var g=grade(p,result);r.pts=g.pts;r.txt=g.txt;r.td=Math.abs(p.duke-result.duke)+Math.abs(p.uga-result.uga)}return r});
+    if(result)rows.sort(function(a,b){return b.pts-a.pts||a.td-b.td||a.t-b.t});else rows.sort(function(a,b){return a.t-b.t});
     var prev=null,rank=0;
     ul.innerHTML=rows.map(function(r,i){
-      if(!result||r.pts!==prev){rank=i+1;prev=r.pts}
+      rank=i+1;
       var isMe=me&&r.p.name===me;
       return '<li class="'+(isMe?'me ':'')+(result&&rank===1?'top':'')+'"><span class="rank">'+(result?rank:'·')+'</span>'+
         '<span class="who">'+(result&&rank<=3?trophy(rank):'')+esc(r.p.name)+(isMe?'<small>我</small>':'')+'</span>'+
