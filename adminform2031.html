@@ -1433,6 +1433,18 @@
   // ── 二维码图片地址（所有入群链接统一用这一张）──
   const QR_IMAGE_URL = 'https://dukeparents.org/qr.png';
 
+  // ── 入群须知：群昵称要求（与前台 form2031 的昵称规则一致；批准/重发入群邮件必须包含）──
+  // 格式：群昵称-杜爸/杜妈-孩子英文名-31T或31P-地区；Committed 后末尾加 -C
+  function nicknameNotice(recordId) {
+    const rec = allRecords.find(r => r.id === recordId);
+    const base = ((rec && rec.wx_nickname) || '').replace(/-[CU]$/, '');
+    const head = base
+      ? `【重要】进群后请务必将您的微信群昵称改为：${base}`
+      : '【重要】进群后请务必将您的微信群昵称改为您在申请表中看到的「群昵称全称」格式（群昵称-杜爸/杜妈-孩子英文名-届别学院-地区）';
+    const eg = base ? `，例如：${base}-C` : '';
+    return head + '\n管理员将以此昵称核对身份。孩子 Committed 后，昵称末尾请加 -C' + eg + '。';
+  }
+
   async function approveRecord(recordId, email, studentName) {
     if (!email) {
       // 没有邮箱，直接标记已批准不发邮件
@@ -1478,7 +1490,7 @@
           'Authorization': await authHeader(),
         },
         body: JSON.stringify({ email, studentName, link, recordId, qrId: qrRow.id,
-          bodyLine3: '另外，您还会单独收到一封「网站登录邀请」邮件，请点击其中的链接设置密码后登录网站（已注册过网站账号的不会重复发送）。如几分钟内未收到，请查看垃圾邮件夹。' }),
+          bodyLine3: nicknameNotice(recordId) + '\n\n' + '另外，您还会单独收到一封「网站登录邀请」邮件，请点击其中的链接设置密码后登录网站（已注册过网站账号的不会重复发送）。如几分钟内未收到，请查看垃圾邮件夹。' }),
       });
 
       if (!res.ok) {
@@ -2092,7 +2104,7 @@
           'Content-Type': 'application/json',
           'Authorization': await authHeader(),
         },
-        body: JSON.stringify({ email, studentName, link, recordId, qrId: qrRow.id }),
+        body: JSON.stringify({ email, studentName, link, recordId, qrId: qrRow.id, bodyLine3: nicknameNotice(recordId) }),
       });
 
       if (!res.ok) {
@@ -2148,6 +2160,7 @@
           replyTo: 'parentsduke@gmail.com',
           bodyLine1: '您好！您的 Duke 2031 届家长群入群申请已批准。',
           bodyLine2: '请点击下方按钮扫码加入 2031 届家长微信群：',
+          bodyLine3: nicknameNotice(recordId),
         }),
       });
 
