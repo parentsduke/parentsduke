@@ -225,6 +225,7 @@
     <p>填一次表，系统会按时间把你和顺路的同学分到一组，方便大家自己约车、分摊车费。信息只会给同组同学看到。</p>
     <p class="en">Fill this out once and the system will group you with classmates on a similar schedule, so you can arrange a ride and split the cost together. Your info is only shared with your matched group.</p>
     <p style="margin-top:10px;"><a href="https://dukeparents.org" target="_blank" rel="noopener" style="color:var(--navy-soft); font-size:14px; text-decoration:none; border-bottom:1px solid var(--navy-soft);">dukeparents.org</a></p>
+    <p id="matchStats" style="display:none; margin-top:10px; font-size:14px; color:var(--navy-soft);"></p>
   </div>
 
   <div class="switch" role="tablist" aria-label="行程方向 Trip direction">
@@ -318,6 +319,16 @@
       <textarea id="notes"></textarea>
     </fieldset>
 
+    <div class="notice" style="margin:18px 0 6px; padding:12px 14px; border:1px solid var(--line); border-radius:8px; background:#fff; font-size:12.5px; line-height:1.6; color:var(--ink-soft);">
+      <p style="margin:0;"><b>说明 Notice</b></p>
+      <p style="margin:6px 0 0;">本页面仅帮助同学按时间配组、互相联系，并不提供或安排车辆。拼车的联系、车费分摊与出行安全由同组同学自行商量并负责；平台不收取费用，也不对行程变动、费用纠纷或出行意外承担责任。「已成功配组」仅表示已分组，不代表行程已确认。提交即表示你同意将姓名和联系方式提供给同组同学。</p>
+      <p class="en" style="margin:6px 0 0;">This page only helps students find others on a similar schedule; it does not provide or arrange transportation. Contacting your group, splitting costs and travelling safely are the responsibility of the participants. The organizers charge no fee and are not responsible for schedule changes, cost disputes or incidents. "Matched" means grouped, not a confirmed ride. By submitting, you agree to share your name and contact info with your group.</p>
+      <label style="display:flex; gap:8px; align-items:flex-start; margin:10px 0 0; font-weight:500; color:var(--ink); cursor:pointer;">
+        <input type="checkbox" id="agree" required style="width:auto; padding:0; margin:3px 0 0; flex:none;">
+        <span>我已阅读并同意以上说明<span class="en">I have read and agree to the above</span></span>
+      </label>
+    </div>
+
     <div class="submit-row">
       <button type="submit" class="primary" id="submitBtn">提交登记<span class="en">Submit</span></button>
       <span class="status" id="statusMsg"></span>
@@ -342,6 +353,17 @@
   const SUPABASE_URL = 'https://ritglkwqpwlcjwemhfqd.supabase.co';
   const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJpdGdsa3dxcHdsY2p3ZW1oZnFkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzE3MzEyMTQsImV4cCI6MjA4NzMwNzIxNH0.TqjETAEGcWTd2CbvkMnmfm6bKHLtZHjXbsy3dtPuEB8';
   const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+  // 首页显示已成功配组数量 Show matched-group count on the homepage
+  (async () => {
+    try {
+      const { data, error } = await supabaseClient.rpc('rdu_match_stats');
+      if (error || !data || !data.groups) return;
+      const el = document.getElementById('matchStats');
+      el.innerHTML = '已成功配组 <b>' + data.groups + '</b> 组，共 <b>' + data.people + '</b> 位同学 <span class="en">· ' + data.groups + ' groups matched, ' + data.people + ' students</span>';
+      el.style.display = 'block';
+    } catch (e) { /* 出错时不显示 */ }
+  })();
 
   const tripButtons = document.querySelectorAll('.trip-btn');
   const tripTypeInput = document.getElementById('trip_type');
