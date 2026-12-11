@@ -493,7 +493,8 @@
         ? (document.getElementById('campus_location').value.trim() || null)
         : null,
       ready_buffer_minutes: parseInt(bufferInput.value || '0', 10),
-      notes: document.getElementById('notes').value.trim() || null
+      notes: document.getElementById('notes').value.trim() || null,
+      agreed_at: document.getElementById('agree').checked ? new Date().toISOString() : null
     };
 
     const { error } = await supabaseClient.from('rdu_match_requests').insert(payload);
