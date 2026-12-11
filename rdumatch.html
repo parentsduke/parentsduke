@@ -211,6 +211,10 @@
   .success-panel p{margin:10px 0 0; color:var(--ink-soft); font-size:14px;}
   .success-panel p.en{font-size:13px; margin-top:4px;}
 
+  .dg-support-btn{position:relative;display:inline-block;padding:0 12px;line-height:1.9;border-radius:999px;background:transparent;color:var(--navy-soft) !important;border:1px solid var(--navy-soft);font-size:12px;font-weight:500;letter-spacing:.5px;text-decoration:none !important;}
+  .dg-support-btn::after{content:"";position:absolute;inset:-10px -8px;} /* 放大点击区域 */
+  .dg-support-btn:hover{background:var(--navy-soft);color:#fff !important;}
+  .dg-support-btn:active{transform:scale(.97);}
   @media (max-width:480px){
     .row{flex-direction:column; gap:0;}
   }
@@ -321,8 +325,8 @@
 
     <div class="notice" style="margin:18px 0 6px; padding:12px 14px; border:1px solid var(--line); border-radius:8px; background:#fff; font-size:12.5px; line-height:1.6; color:var(--ink-soft);">
       <p style="margin:0;"><b>说明 Notice</b></p>
-      <p style="margin:6px 0 0;">本页面仅帮助同学按时间配组、互相联系，并不提供或安排车辆。拼车的联系、车费分摊与出行安全由同组同学自行商量并负责；平台不收取费用，也不对行程变动、费用纠纷或出行意外承担责任。「已成功配组」仅表示已分组，不代表行程已确认。提交即表示你同意将姓名和联系方式提供给同组同学。</p>
-      <p class="en" style="margin:6px 0 0;">This page only helps students find others on a similar schedule; it does not provide or arrange transportation. Contacting your group, splitting costs and travelling safely are the responsibility of the participants. The organizers charge no fee and are not responsible for schedule changes, cost disputes or incidents. "Matched" means grouped, not a confirmed ride. By submitting, you agree to share your name and contact info with your group.</p>
+      <p style="margin:6px 0 0;">本页面仅帮助同学按时间配组、互相联系，并不提供或安排车辆。拼车的联系、车费分摊与出行安全由同组同学自行商量并负责；拼车配组服务本身不收费，平台也不对行程变动、费用纠纷或出行意外承担责任。「已成功配组」仅表示已分组，不代表行程已确认。提交即表示你同意将姓名和联系方式提供给同组同学。</p>
+      <p class="en" style="margin:6px 0 0;">This page only helps students find others on a similar schedule; it does not provide or arrange transportation. Contacting your group, splitting costs and travelling safely are the responsibility of the participants. The matching service itself is free, and the organizers are not responsible for schedule changes, cost disputes or incidents. "Matched" means grouped, not a confirmed ride. By submitting, you agree to share your name and contact info with your group.</p>
       <label style="display:flex; gap:8px; align-items:flex-start; margin:10px 0 0; font-weight:500; color:var(--ink); cursor:pointer;">
         <input type="checkbox" id="agree" required style="width:auto; padding:0; margin:3px 0 0; flex:none;">
         <span>我已阅读并同意以上说明<span class="en">I have read and agree to the above</span></span>
@@ -341,6 +345,36 @@
     <p class="en">We'll email you once you're matched with classmates — you'll be able to see their contact info and set up a group chat to arrange the ride. If your schedule changes, just submit again.</p>
   </div>
 
+  <div style="text-align:center; margin:22px 0 6px;">
+    <a href="#" class="dg-support-btn" onclick="openDonate();return false;">支持家长群 · Support our community</a>
+    <div style="font-size:11px; color:var(--ink-soft); margin-top:6px;">自愿支持，不影响配组 <span style="opacity:.8;">· Voluntary, no effect on matching</span></div>
+  </div>
+
+</div>
+
+<div id="dg-donate" onclick="if(event.target===this)closeDonate()" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.6);z-index:100000;align-items:center;justify-content:center;padding:16px;">
+  <div style="background:#fff;border-radius:14px;max-width:420px;width:100%;max-height:90vh;overflow:auto;padding:20px 18px;text-align:center;color:#001F5B;position:relative;">
+    <div onclick="closeDonate()" style="position:absolute;top:8px;right:14px;font-size:26px;line-height:1;cursor:pointer;color:#666;">&times;</div>
+    <div style="font-size:18px;font-weight:700;margin-bottom:8px;">支持扯谈Duke家长群<span style="display:block;font-size:12px;font-weight:400;color:#667;margin-top:2px;">Support our community</span></div>
+    <div style="font-size:14px;line-height:1.7;color:#333;margin-bottom:14px;">本网站由家长个人出资建立，并持续自费维护。<br>您的支持将用于家长群聚会和群内其他线上线下活动，以及网站服务器、数据库等持续费用。欢迎自愿支持，金额随意，是否支持不影响配组。收支情况将定期在群内公布。非常感谢！<span style="display:block;font-size:12.5px;color:#556;margin-top:6px;">This site was set up with a parent's own funds and continues to be maintained at their own expense. Your support goes toward group gatherings and other activities, plus ongoing costs such as servers and the database. Giving is entirely voluntary, any amount is welcome, and it has no effect on matching. Income and spending will be shared with the group regularly. Thank you!</span></div>
+    <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:14px 12px;align-items:start;justify-items:center;">
+      <figure style="margin:0;"><img src="zoe_wechat.png" alt="微信收款码" onerror="this.parentNode.style.display='none'" style="width:150px;height:150px;max-width:100%;object-fit:contain;display:block;margin:0 auto;border-radius:8px;"><figcaption style="font-size:13px;margin-top:4px;">微信 WeChat</figcaption></figure>
+      <figure style="margin:0;"><img src="ivy_zelle.png" alt="Zelle收款码" onerror="this.parentNode.style.display='none'" style="width:150px;height:150px;max-width:100%;object-fit:contain;display:block;margin:0 auto;border-radius:8px;"><figcaption style="font-size:13px;margin-top:4px;">Zelle</figcaption></figure>
+      <figure style="margin:0;"><img src="ivy_venmo.png" alt="Venmo收款码" onerror="this.parentNode.style.display='none'" style="width:150px;height:150px;max-width:100%;object-fit:contain;display:block;margin:0 auto;border-radius:8px;"><figcaption style="font-size:13px;margin-top:4px;">Venmo</figcaption></figure>
+      <figure style="margin:0;"><img src="wayne_paypal.png" alt="PayPal收款码" onerror="this.parentNode.style.display='none'" style="width:150px;height:150px;max-width:100%;object-fit:contain;display:block;margin:0 auto;border-radius:8px;"><figcaption style="font-size:13px;margin-top:4px;">PayPal</figcaption></figure>
+    </div>
+    <div style="margin-top:16px;padding-top:14px;border-top:1px solid #e3e8f0;text-align:left;">
+      <div style="font-size:14px;font-weight:700;margin-bottom:4px;text-align:center;">已捐赠？告诉我们一声<span style="display:block;font-size:12px;font-weight:400;color:#667;margin-top:2px;">Donated? Let us know</span></div>
+      <div style="font-size:12px;color:#666;line-height:1.6;margin-bottom:10px;text-align:center;">付款后可点下方按钮通知管理员，方便核对和公布收支（选填，可匿名）。<span style="display:block;margin-top:2px;">After paying, tap the button below to notify the admin so we can reconcile and report income and spending (optional, anonymous is fine).</span></div>
+      <select id="dg-donate-method" style="width:100%;box-sizing:border-box;padding:8px;margin-bottom:8px;border:1px solid #ccd3e0;border-radius:6px;font-size:14px;">
+        <option value="微信">微信</option><option value="Zelle">Zelle</option><option value="Venmo">Venmo</option><option value="PayPal">PayPal</option>
+      </select>
+      <input id="dg-donate-name" type="text" maxlength="40" placeholder="称呼 / 微信昵称（选填）Name / WeChat nickname (optional)" style="width:100%;box-sizing:border-box;padding:8px;margin-bottom:8px;border:1px solid #ccd3e0;border-radius:6px;font-size:14px;">
+      <input id="dg-donate-amount" type="text" maxlength="20" placeholder="金额（选填，如 $1 或 $2）Amount (optional, e.g. $1 or $2)" style="width:100%;box-sizing:border-box;padding:8px;margin-bottom:10px;border:1px solid #ccd3e0;border-radius:6px;font-size:14px;">
+      <button type="button" id="dg-donate-btn" onclick="submitDonateNotice()" style="width:100%;padding:10px;background:#012169;color:#fff;border:none;border-radius:6px;font-size:15px;cursor:pointer;">我已捐赠，通知管理员 · I've donated, notify admin</button>
+      <div id="dg-donate-msg" style="text-align:center;font-size:13px;margin-top:8px;min-height:18px;"></div>
+    </div>
+  </div>
 </div>
 
 <!-- 引入 Supabase JS -->
@@ -353,6 +387,32 @@
   const SUPABASE_URL = 'https://ritglkwqpwlcjwemhfqd.supabase.co';
   const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJpdGdsa3dxcHdsY2p3ZW1oZnFkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzE3MzEyMTQsImV4cCI6MjA4NzMwNzIxNH0.TqjETAEGcWTd2CbvkMnmfm6bKHLtZHjXbsy3dtPuEB8';
   const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+  // 支持家长群 Support the group
+  function openDonate(){ document.getElementById('dg-donate').style.display='flex'; }
+  function closeDonate(){ document.getElementById('dg-donate').style.display='none'; }
+  async function submitDonateNotice(){
+    const btn=document.getElementById('dg-donate-btn'), msg=document.getElementById('dg-donate-msg');
+    const clean=v=>(v||'').replace(/[<>]/g,'').trim();
+    try{ const last=parseInt(localStorage.getItem('dg_donate_ts')||'0',10); if(Date.now()-last<60000){msg.style.color='#c0392b';msg.textContent='请稍后再试 Please try again shortly';return;} }catch(e){}
+    const method=clean(document.getElementById('dg-donate-method').value);
+    const name=clean(document.getElementById('dg-donate-name').value)||'匿名';
+    const amount=clean(document.getElementById('dg-donate-amount').value);
+    btn.disabled=true; btn.textContent='发送中… Sending…'; msg.textContent='';
+    try{
+      const resp=await fetch(SUPABASE_URL+'/functions/v1/send-notification',{
+        method:'POST',
+        headers:{'Content-Type':'application/json','Authorization':'Bearer '+SUPABASE_ANON_KEY},
+        body:JSON.stringify({type:'donation',title:'捐赠通知：'+method+(amount?'（'+amount+'）':''),submittedBy:name,method:method,amount:amount,name:name})
+      });
+      if(resp.ok){
+        msg.style.color='#0a7c3e'; msg.textContent='已通知，感谢您的支持！Notified — thank you!';
+        try{localStorage.setItem('dg_donate_ts',String(Date.now()));}catch(e){}
+        document.getElementById('dg-donate-name').value=''; document.getElementById('dg-donate-amount').value='';
+      } else { msg.style.color='#c0392b'; msg.textContent='发送失败，请稍后再试 Failed, please try again later'; }
+    }catch(e){ msg.style.color='#c0392b'; msg.textContent='网络错误，请稍后再试 Network error, please try again later'; }
+    btn.disabled=false; btn.textContent='我已捐赠，通知管理员 · I\'ve donated, notify admin';
+  }
 
   // 首页显示已成功配组数量 Show matched-group count on the homepage
   (async () => {
