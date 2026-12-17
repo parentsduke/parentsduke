@@ -19,6 +19,8 @@ td,th{padding:7px 4px;border-bottom:1px solid var(--bd);text-align:center}
 th{color:var(--mut);font-weight:500;font-size:13px}
 td:first-child,th:first-child{text-align:left}
 .o{color:var(--own);font-weight:700}.a{color:var(--adm);font-weight:700}
+.png{display:block;width:100%;height:auto;border:1px solid var(--bd);border-radius:10px}
+.dl{display:block;text-align:center;font-size:14px;color:var(--ac);margin:6px 0 14px;text-decoration:none}
 #me{text-align:center;font-size:30px;font-weight:800;padding:14px 0;min-height:70px}
 #msg{color:#dc2626;font-size:14px;min-height:20px;margin-top:6px;text-align:center}
 </style></head><body><main>
@@ -98,6 +100,31 @@ function lockInfo(k){
   try{today=new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York'}).format(new Date())}catch(e){today=new Date().toISOString().slice(0,10)}
   return {locked:today<open,text:mm+'月25日'}
 }
+// 把某个月的结果画成PNG，返回<img>+保存链接的HTML；onlyDrawn=true时未抽的人显示“未抽”
+function pngHtml(k,S,onlyDrawn){
+  var N=cfg.names.length,s=S[k],W=600,RH=56,H=100+N*RH+16,D=2,c=document.createElement('canvas');
+  c.width=W*D;c.height=H*D;
+  var x=c.getContext('2d');x.scale(D,D);
+  var F='-apple-system,"PingFang SC","Microsoft YaHei",sans-serif';
+  x.fillStyle='#fff';x.fillRect(0,0,W,H);
+  x.textBaseline='middle';x.textAlign='left';
+  x.fillStyle='#1c1f24';x.font='700 28px '+F;x.fillText(mlabel(k)+'　群主/群管',24,38);
+  x.fillStyle='#6b7280';x.font='15px '+F;x.fillText('扯谈Duke群',24,70);
+  x.font='14px '+F;x.fillStyle='#6b7280';x.fillText('成员',24,92);x.textAlign='right';x.fillText('结果',W-24,92);
+  for(var i=0;i<N;i++){
+    var y=100+i*RH,drawn=!onlyDrawn||rev.some(function(v){return v.m===k&&v.i===i}),r=role(s,i);
+    x.strokeStyle='#e5e7eb';x.lineWidth=1;x.beginPath();x.moveTo(24,y);x.lineTo(W-24,y);x.stroke();
+    x.textAlign='left';x.fillStyle='#1c1f24';x.font='20px '+F;x.fillText(cfg.names[i],24,y+RH/2);
+    x.textAlign='right';
+    if(!drawn){x.fillStyle='#9ca3af';x.font='18px '+F;x.fillText('未抽',W-24,y+RH/2)}
+    else{var cl=cls(r);x.fillStyle=cl==='o'?'#d97706':(cl==='a'?'#059669':'#6b7280');x.font=(cl?'700 ':'')+'20px '+F;x.fillText(r,W-24,y+RH/2)}
+  }
+  var u=c.toDataURL('image/png');
+  return '<img class="png" alt="'+mlabel(k)+'结果" src="'+u+'"><a class="dl" download="rotation-'+(k+1)+'.png" href="'+u+'">保存PNG（手机可长按图片保存）</a>';
+}
+// 最后一次抽签的月份：2027年6月抽完即结束，之后不再抽签
+var END='2027-06';
+function lastIdx(){return (+END.slice(0,4)-(+cfg.start.slice(0,4)))*12+(+END.slice(5,7)-(+cfg.start.slice(5,7)))}
 function curMonth(){var N=cfg.names.length;for(var k=0;;k++){if(rev.filter(function(x){return x.m===k}).length<N)return k}}
 function render(){
   if(!ready)return;var A=$('app');
@@ -115,8 +142,12 @@ function render(){
     if($('sel'))$('sel').onchange=function(){selI=this.value};
     if($('cl'))$('cl').onclick=claim;return;
   }
-  var N=cfg.names.length,k=curMonth(),S=sched(k),cur=S[k],mine=rev.some(function(x){return x.m===k&&x.i===me});
-  var h='<div class="card"><div class="mut">'+mlabel(k)+'　已抽'+rev.filter(function(x){return x.m===k}).length+'/'+N+'</div>';
+  var N=cfg.names.length,k=curMonth(),L=lastIdx(),done=k>L;if(done)k=L;
+  var S=sched(k),cur=S[k],mine=rev.some(function(x){return x.m===k&&x.i===me});
+  var h;
+  if(done){h='<div class="card"><div class="mut" style="text-align:center">'+mlabel(L)+'抽签已全部完成，本轮抽签已结束</div></div>'}
+  else{
+  h='<div class="card"><div class="mut">'+mlabel(k)+'　已抽'+rev.filter(function(x){return x.m===k}).length+'/'+N+'</div>';
   if(mine){h+='<div id="me"><span class="'+cls(role(cur,me))+'">'+role(cur,me)+'</span></div>';h+='<div class="mut" style="text-align:center">'+esc(cfg.names[me])+',你本月已抽过</div>'}
   else{
     h+='<div id="me"></div>';
@@ -129,13 +160,12 @@ function render(){
     var lk=lockInfo(k);if(lk.locked)h+='<div class="mut" style="text-align:center;margin-bottom:8px">'+mlabel(k)+'的抽签从'+lk.text+'开放</div>';h+='<button id="go"'+((busy||lk.locked)?' disabled':'')+'>抽签</button>';
   }
   h+='<div id="msg">'+esc(msgT)+'</div></div>';
-  h+='<div class="card"><div class="mut" style="margin-bottom:6px">本月结果(自动刷新)</div><table><tr><th>成员</th><th>结果</th></tr>';
-  cfg.names.forEach(function(n,i){var d=rev.some(function(x){return x.m===k&&x.i===i});var r=role(cur,i);h+='<tr><td>'+esc(n)+'</td><td>'+(d?'<span class="'+cls(r)+'">'+r+'</span>':'<span class="mut">未抽</span>')+'</td></tr>'});
-  h+='</table></div>';
-  if(k>0){h+='<div class="card"><div class="mut" style="margin-bottom:6px">历史</div><table><tr><th>月份</th><th>群主</th><th>群管</th></tr>';
-    for(var j=k-1;j>=0;j--)h+='<tr><td>'+mlabel(j)+'</td><td class="o">'+esc(cfg.names[S[j].o])+'</td><td class="a">'+S[j].a.concat([S[j].t]).map(function(x){return esc(cfg.names[x])}).join('、')+'</td></tr>';
-    h+='</table></div>'}
-  h+='<div class="mut">规则:31届群每月1群主+3群管,其余人当月无职务;2.0群群管固定为'+FIXED.map(esc).join('、')+',不再轮换;1.0群不设轮换群管。7个月一轮,每人1次群主、3次群管,7人都会轮到一次群主;尽量避开上月在任者。第2次起,每月25日开放抽签。</div>';
+  }
+  h+='<div class="card"><div class="mut" style="margin-bottom:6px">'+(done?mlabel(k)+'结果':'本月结果(自动刷新)')+'</div>'+pngHtml(k,S,true)+'</div>';
+  if(k>0){h+='<div class="card"><div class="mut" style="margin-bottom:6px">历史</div>';
+    for(var j=k-1;j>=0;j--)h+=pngHtml(j,S,false);
+    h+='</div>'}
+  h+='<div class="mut">规则:31届群每月1群主+3群管,其余人当月无职务;2.0群群管固定为'+FIXED.map(esc).join('、')+',不再轮换;1.0群不设轮换群管。7个月一轮,每人1次群主、3次群管,7人都会轮到一次群主;尽量避开上月在任者。第2次起,每月25日开放抽签。2027年6月抽签完成后,抽签结束。</div>';
   A.innerHTML=h;
   if($('sel'))$('sel').onchange=function(){selI=this.value};
   if($('go'))$('go').onclick=reveal;
@@ -167,7 +197,7 @@ function inputs(){
   return [i,p];
 }
 async function claim(){var x=inputs();if(x)await call('rotation_claim',x[0],x[1],false)}
-async function reveal(){if(lockInfo(curMonth()).locked)return;var x=inputs();if(x)await call('rotation_draw',x[0],x[1],true)}
+async function reveal(){if(curMonth()>lastIdx()||lockInfo(curMonth()).locked)return;var x=inputs();if(x)await call('rotation_draw',x[0],x[1],true)}
 async function load(){
   try{
     var a=await api('rotation_cfg?select=*&id=eq.1'),b=await api('rotation_reveals?select=m,i');
