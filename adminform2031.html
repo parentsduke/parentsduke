@@ -1268,7 +1268,7 @@
           oninput="autoGrow(this)"
           onblur="saveField('${r.id}', 'admin_notes', this.value, this)"
           onkeydown="if((event.ctrlKey||event.metaKey)&&event.key==='Enter')this.blur()"
-          style="width:220px;min-height:38px;overflow:hidden;font:inherit;font-size:13px;line-height:1.5;border:1px solid #ddd;border-radius:4px;padding:4px 8px;background:#fff;color:#1a1a1a;outline:none;resize:none;"
+          style="width:220px;min-height:38px;overflow:hidden;font:inherit;font-size:13px;line-height:1.5;border:1px solid #ddd;border-radius:4px;padding:4px 8px;background:#fff;color:var(--red);font-weight:500;outline:none;resize:none;"
           onfocus="this.style.borderColor='#0736a4'"
         >${String(r.admin_notes || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}</textarea></td>
         <td><input
