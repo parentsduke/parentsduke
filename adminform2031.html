@@ -1349,7 +1349,7 @@
 
   // ── Export CSV ──
   async function exportCSV() {
-    const headers = ['微信昵称','已进群','最近进群操作','进群操作时间','进群操作人','提交时间','中文姓名','英文姓名','高中学校','地区','录取类型','届次','学院','专业','Committed','备注','管理员备注','提交者','微信号','邮箱','宿舍照片链接','录取通知书链接','Committed Letter链接','Portal截屏链接','学生证截屏链接','FW佐证家长姓名','校内活动','校内活动日期','校内活动认识家长姓名','校外活动','校外活动日期','校外活动认识家长姓名','处理状态','最近处理操作','最近处理人','最近处理时间'];
+    const headers = ['微信昵称','已进群','最近进群操作','进群操作时间','进群操作人','提交时间','中文姓名','英文姓名','高中学校','地区','录取类型','届次','学院','专业','Committed','备注','管理员备注','提交者','微信号','邮箱','宿舍照片链接','录取通知书链接','Committed Letter链接','Portal截屏链接','学生证截屏链接','FW佐证家长姓名','校内活动','校内活动日期','校内活动认识家长姓名','校外活动','校外活动日期','校外活动认识家长姓名','处理状态','批准时间','批准人','最近处理操作','最近处理人','最近处理时间'];
     const type = document.getElementById('filterType').value;
     const year = document.getElementById('filterYear').value;
     const committed = document.getElementById('filterCommitted').value;
@@ -1371,16 +1371,21 @@
 
     // 每人最近一次进群相关操作（来自审计表）
     const JOIN_LABELS = ['标记已进群','取消已进群','标记未进群','取消未进群'];
+    const APPROVE_LABELS = ['批准','批准（无邮箱）'];
     const lastJoin = {};
+    const lastApprove = {};
     try {
       const { data: logs, error: logErr } = await db.from('admissions_edits_2031')
         .select('record_id,new_value,edited_by,edited_at')
         .eq('field', 'action')
-        .in('new_value', JOIN_LABELS)
+        .in('new_value', [...JOIN_LABELS, ...APPROVE_LABELS])
         .order('edited_at', { ascending: false })
         .limit(10000);
       if (logErr) throw logErr;
-      (logs || []).forEach(e => { if (!lastJoin[e.record_id]) lastJoin[e.record_id] = e; });
+      (logs || []).forEach(e => {
+        const m = APPROVE_LABELS.includes(e.new_value) ? lastApprove : lastJoin;
+        if (!m[e.record_id]) m[e.record_id] = e;
+      });
     } catch (e) { console.warn('[读取进群操作记录失败]', e.message); }
 
     const rows = filtered.map(r => [
@@ -1417,6 +1422,8 @@
       offInfo(r).date,
       offInfo(r).parent,
       r.rejected_at ? '已拒绝' : r.approved_at ? '已批准' : r.shelved_at ? '已搁置' : '待处理',
+      r.approved_at ? new Date(r.approved_at).toLocaleString('zh-CN', { timeZone: 'America/New_York', hour12: false }) : '',
+      (r.approved_at && lastApprove[r.id]) ? actionAdminName(lastApprove[r.id].edited_by) : '',
       r.handled_action || '',
       r.handled_by ? actionAdminName(r.handled_by) : '',
       r.handled_at ? new Date(r.handled_at).toLocaleString('zh-CN', { timeZone: 'America/New_York', hour12: false }) : '',
