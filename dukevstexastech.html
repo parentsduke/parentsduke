@@ -106,6 +106,10 @@ li.top .rank{color:var(--gold)}
     <label for="nick">看球群微信名</label>
     <select id="nick"><option value="">选你在看球群里的微信名</option></select>
   </div>
+  <div class="name" id="nick2wrap" style="display:none">
+    <label for="nick2">我的微信名</label>
+    <input id="nick2" type="text" maxlength="40" autocomplete="off" placeholder="名字不在列表里，请自己填写">
+  </div>
 
   <section class="board" aria-label="我的预测比分">
     <div class="side d">
@@ -141,7 +145,7 @@ li.top .rank{color:var(--gold)}
 
   <h2 id="board-title">大家的预测</h2>
   <p class="final" id="final" hidden></p>
-  <p class="rule">每人一个预测，从下拉菜单选你的微信名，再交一次就是修改，开赛后 30 分钟截止（美东 19:30）。赛后算分：猜中胜负 40 分；两队比分越接近真实比分越高，最多 60 分（两队各自差的分数相加，每差 1 分扣 3 分）；比分全中 100 分。同分时，两队比分差合计更小的排前面，再同分则先提交的排前面。</p>
+  <p class="rule">每人一个预测，从下拉菜单选你的微信名，再交一次就是修改，开赛后 30 分钟截止（美东 19:30）。名字不在下拉菜单里，选最后一项“我不在列表里，自己填写”，填你的微信名就能参与。赛后算分：猜中胜负 40 分；两队比分越接近真实比分越高，最多 60 分（两队各自差的分数相加，每差 1 分扣 3 分）；比分全中 100 分。同分时，两队比分差合计更小的排前面，再同分则先提交的排前面。</p>
   <ol id="list"><li class="empty">加载中…</li></ol>
 
   <section class="admin" id="admin">
@@ -180,7 +184,9 @@ li.top .rank{color:var(--gold)}
   function locked(){return Date.now()>=TIPOFF}
   function esc(s){return String(s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
   function setStatus(t,warn){var s=$('#status');s.textContent=t||'';s.className='status'+(warn?' warn':'')}
-  function myName(){return $('#nick').value}
+  var OTHER='__other__';
+  function myName(){var v=$('#nick').value;return v===OTHER?$('#nick2').value.replace(/\s+/g,' ').trim().slice(0,40):v}
+  function syncOther(){$('#nick2wrap').style.display=$('#nick').value===OTHER?'flex':'none'}
   function mine(){var n=myName();for(var i=0;i<picks.length;i++)if(picks[i].name===n)return picks[i];return null}
 
   function draw(){
@@ -212,14 +218,18 @@ li.top .rank{color:var(--gold)}
     el.addEventListener('blur',function(){el.value=st[k]});
     el.addEventListener('focus',function(){el.select()});
   });
-  $('#nick').addEventListener('input',function(){render();btn()});
+  $('#nick').addEventListener('input',function(){syncOther();render();btn()});
+  $('#nick2').addEventListener('input',function(){render();btn()});
+  $('#nick2').addEventListener('change',function(){var p=mine();if(p&&!dirty){st.d=p.duke;st.u=p.uga;draw()}$('#msg').textContent=p?'这个名字已经有预测了，再提交会覆盖它。':''});
   $('#nick').addEventListener('change',function(){
+    syncOther();
     var p=mine();if(p&&!dirty){st.d=p.duke;st.u=p.uga;draw()}
     if(p)$('#msg').textContent='这个名字已经有预测了，再提交会覆盖它。';else $('#msg').textContent='';
   });
   var NAMES=["Andy Wang", "Beryl", "蔡启昌 杜爸-Noah28-T-上海", "CB", "陈重峰", "Debbie", "dtian", "杜妈Isa -28Noah-SH", "恩惠", "Gary Song", "Haixia 杜妈-William 30P-MD", "Hongbin", "janelzhang", "Jason 杜爸-Lucas-30P-CA", "Jinglin", "Joyce", "萌Laura", "mera", "Michael S.H. 张", "moyan", "倩-杜妈- Ryan27-T-NY", "Qinghua", "QQ 杜妈 AK 27T  28P NC", "Richard", "Sabrina东", "Shirley Fong", "踢球吧-26-OH", "VON_杜妈_Leo‘27_T_NJ", "WayneD-KEV-24-OH", "吴秦", "XingMei'25NC", "Xinmin", "豫栋 杜爸-Daniel 30T-SC", "ZL", "ahwa-杜爸-Claire-31P-NJ", "Aiye 杜妈-Daniel 30T-SC-义工", "柴柴-杜妈-Aiden-31T-OH-C", "Christine-杜妈-Lucas-31T-浙江", "Forest-杜爸-William-31P-WA", "Frank 杜爸-Sophie-31-TX", "Gao-杜爸-Zhanhui-31T-北京", "Hongbing-杜爸-Dylan-31T-NC", "HW-杜妈-Sheila-31T-WA", "Ivy-杜妈- Dani-30T-UT", "Jerry-杜爸-Yuxi-31T-NJ", "Kelly-杜妈-Erica-31T-NC", "Kim-杜妈-Ella 31T-CA", "Lihua-杜妈-Yuhan-31P-上海", "Lin-杜妈-Yuxi-NJ-31T", "liwei（杜妈）- Kelvin-30P-CA", "Maggie 杜妈- Dylan 31 T- NC", "Mickey-杜妈-Yuhang-31T-北京", "Mike -杜爸-Jason-30T-NC义工", "RC杜妈- Allen30T-NC-义工", "Rong 杜爸 Lucas 31P SH", "Sherry-杜妈-William-31P-WA", "Sophia杜妈liliana30T北京义工", "Steve杜爸-Ella-31T-CA", "Thomas 杜爸-Erica 31T-NC", "Vivian-杜妈-William-31T-MD", "Wei-杜妈-Lucas-31P-上海", "Ya-杜妈-Albert-31P-NC", "Yana-杜妈-Zhanhui-31T-北京-C", "Yanhua-杜妈-Claire-31P-NJ", "Yihong-杜妈-Annie-31P-SC", "Yvonne杜媽-Jolene-31T-CA", "张春红-杜妈-Sophie-31T-Dallas"];
   NAMES.forEach(function(n){var o=document.createElement('option');o.value=n;o.textContent=n;$('#nick').appendChild(o)});
-  try{var saved=localStorage.getItem(NKEY);if(saved)$('#nick').value=saved}catch(e){}
+  (function(){var o=document.createElement('option');o.value=OTHER;o.textContent='我不在列表里，自己填写';$('#nick').appendChild(o)})();
+  try{var saved=localStorage.getItem(NKEY);if(saved){if(NAMES.indexOf(saved)>=0)$('#nick').value=saved;else{$('#nick').value=OTHER;$('#nick2').value=saved}syncOther()}}catch(e){}
 
   function grade(g,a){
     var ok=Math.sign(g.duke-g.uga)===Math.sign(a.duke-a.uga);
