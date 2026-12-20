@@ -7,7 +7,7 @@
 <meta http-equiv="Expires" content="0">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Duke vs Texas Tech 猜比分</title>
-<meta name="claude:search" content="Duke 对 Texas Tech 篮球赛的多人猜比分小游戏（Supabase 版）。每人填名字提交一个预测，赛后输入真实比分自动出排行榜。外观像体育馆计分牌，蓝红两色。也叫比分预测、score predictor、排行榜。">
+<meta name="claude:search" content="No.6 Duke 对 No.17 Texas Tech 篮球赛的多人猜比分小游戏（Supabase 版）。每人填名字提交一个预测，赛后输入真实比分自动出排行榜。外观像体育馆计分牌，蓝红两色。也叫比分预测、score predictor、排行榜。">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&display=swap">
 <style>
 :root{
@@ -90,7 +90,7 @@ li.top .rank{color:var(--gold)}
 <body>
 <main>
   <h1>Duke vs Texas Tech 猜比分</h1>
-  <p class="sub">12 月 21 日（周一）美东 19:00，麦迪逊广场花园，Prime Video 转播</p>
+  <p class="sub">No.6 Duke（10-2，七连胜）对 No.17 Texas Tech（9-2）<br>12 月 21 日（周一）美东 19:00，麦迪逊广场花园，Prime Video 转播<br>Texas Tech 防守全美第一，场均只让对手得 54.9 分</p>
   <div class="must" role="note"><strong>看球群的朋友们一起来玩</strong>看球群是为了把有兴趣的家长集中在一起，一起看球、轻松聊天。每场比赛都来猜一个比分，页面已经做到最简：选名字、点几下加减、提交，十几秒就能完成。如果连这十几秒都不愿意花，那多半也不是真想一起看球。大家一起热闹才有意思。如果累计三次都没参与竞猜，我们就请你先退出看球群，欢迎以后想玩了再回来。</div>
   <p class="status" id="status" role="status">正在读取大家的预测…</p>
 
@@ -157,7 +157,7 @@ li.top .rank{color:var(--gold)}
   // =============================================================
   var TIPOFF=Date.UTC(2026,11,22,0,30,0), NKEY='dgu-name';
   var $=function(s){return document.querySelector(s)};
-  var st={d:84,u:70}, picks=[], result=null, loaded=false, dirty=false, busy=false;
+  var st={d:74,u:62}, picks=[], result=null, loaded=false, dirty=false, busy=false;
   var H={'apikey':SUPABASE_ANON_KEY,'Authorization':'Bearer '+SUPABASE_ANON_KEY,'Content-Type':'application/json'};
   var configured=/^https:\/\//.test(SUPABASE_URL)&&SUPABASE_ANON_KEY.indexOf('YOUR_')!==0;
 
