@@ -1113,6 +1113,35 @@
     >${opts}</select>`;
   }
 
+  // ── 同家识别（只做标注，不改编号和数据库）──
+  function findFamilies(records) {
+    const low = v => String(v || '').trim().toLowerCase();
+    const school = v => low(v).replace(/high school|high|school/g, '').replace(/[^a-z0-9\u4e00-\u9fff]/g, '');
+    const cnKey = v => {
+      const s = String(v || '').replace(/不适用|暂无|[^\u4e00-\u9fff]/g, '');
+      return s.length >= 2 ? [...s].sort().join('') : '';
+    };
+    const words = v => low(v).split(/[^a-z]+/).filter(w => w.length >= 2);
+    const items = records.map(r => ({
+      r, email: low(r.submitter_email), wx: low(r.submitter_contact), school: school(r.high_school),
+      cn: cnKey(r.student_name_cn), en: words(r.student_name_en)
+    }));
+    const map = {};
+    const add = (a, b, sure, why) => (map[a.r.id] = map[a.r.id] || []).push({ no: b.r.member_no, sure, why });
+    items.forEach((a, i) => items.slice(i + 1).forEach(b => {
+      const sameSchool = a.school && a.school === b.school;
+      const why = [];
+      if (a.email && a.email === b.email) why.push('邮箱相同');
+      if (a.wx && a.wx === b.wx) why.push('微信号相同');
+      if (sameSchool && a.cn && a.cn === b.cn) why.push('中文名和高中相同');
+      if (sameSchool && a.en.length >= 2 && [...a.en].sort().join(' ') === [...b.en].sort().join(' ')) why.push('英文名和高中相同');
+      let sure = why.length > 0;
+      if (!sure && sameSchool && a.en.some(w => b.en.includes(w))) why.push('高中相同且英文名部分相同');
+      if (why.length) { add(a, b, sure, why.join('，')); add(b, a, sure, why.join('，')); }
+    }));
+    return map;
+  }
+
   function renderTable(records) {
     const tbody = document.getElementById('tableBody');
     const empty = document.getElementById('tableEmpty');
@@ -1129,6 +1158,8 @@
     records.forEach(r => {
       if (r.submitter_email) emailCount[r.submitter_email] = (emailCount[r.submitter_email] || 0) + 1;
     });
+
+    const families = findFamilies(allRecords);
 
     tbody.innerHTML = records.map(r => {
       const date = r.created_at ? new Date(r.created_at).toLocaleString('zh-CN', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }) : '—';
@@ -1262,7 +1293,7 @@
 
       return `<tr id="row-${r.id}"${r.left_group_at ? ' class="row-left-group"' : r.not_joined ? ' class="row-not-joined"' : ''}>
         <td style="text-align:center;padding:8px 6px;">${actionCell}</td>
-        <td style="text-align:center;font-weight:400;font-family:'DM Mono',monospace;">${r.member_no ?? '—'}</td>
+        <td style="text-align:center;font-weight:400;font-family:'DM Mono',monospace;">${r.member_no ?? '—'}${(families[r.id] || []).map(m => `<div title="${m.why}" style="margin-top:4px;white-space:nowrap;font-size:11px;padding:1px 6px;border-radius:4px;background:${m.sure ? '#dbe8ff' : '#d4af37'};color:${m.sure ? '#0736a4' : '#2f2300'};">${m.sure ? '同家' : '疑似'}${m.no}</div>`).join('')}</td>
         <td style="text-align:center;padding:8px 6px;">${joinedCell}</td>
         <td><textarea
           class="notes-ta"
@@ -1352,7 +1383,7 @@
 
   // ── Export CSV ──
   async function exportCSV() {
-    const headers = ['会员编号','微信昵称','已进群','最近进群操作','进群操作时间','进群操作人','提交时间','中文姓名','英文姓名','高中学校','地区','录取类型','届次','学院','专业','Committed','备注','管理员备注','提交者','微信号','邮箱','宿舍照片链接','录取通知书链接','Committed Letter链接','Portal截屏链接','学生证截屏链接','FW佐证家长姓名','校内活动','校内活动日期','校内活动认识家长姓名','校外活动','校外活动日期','校外活动认识家长姓名','处理状态','批准时间','批准人','最近处理操作','最近处理人','最近处理时间'];
+    const headers = ['会员编号','同家标注','微信昵称','已进群','最近进群操作','进群操作时间','进群操作人','提交时间','中文姓名','英文姓名','高中学校','地区','录取类型','届次','学院','专业','Committed','备注','管理员备注','提交者','微信号','邮箱','宿舍照片链接','录取通知书链接','Committed Letter链接','Portal截屏链接','学生证截屏链接','FW佐证家长姓名','校内活动','校内活动日期','校内活动认识家长姓名','校外活动','校外活动日期','校外活动认识家长姓名','处理状态','批准时间','批准人','最近处理操作','最近处理人','最近处理时间'];
     const type = document.getElementById('filterType').value;
     const year = document.getElementById('filterYear').value;
     const committed = document.getElementById('filterCommitted').value;
@@ -1391,8 +1422,10 @@
       });
     } catch (e) { console.warn('[读取进群操作记录失败]', e.message); }
 
+    const families = findFamilies(allRecords);
     const rows = filtered.map(r => [
       r.member_no ?? '',
+      (families[r.id] || []).map(m => (m.sure ? '同家' : '疑似') + m.no + '：' + m.why).join('；'),
       r.wx_nickname || '',
       r.joined_group_at ? '是' : '',
       (lastJoin[r.id] || {}).new_value || '',
