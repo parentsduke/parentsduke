@@ -839,7 +839,7 @@
     if (!data || !data.length) { body.innerHTML = '<div style="color:var(--muted);padding:12px 0;">暂无历史记录</div>'; return; }
     const rows = data.map(e => {
       const t = e.edited_at ? new Date(e.edited_at).toLocaleString('zh-CN', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
-      const what = e.field === 'action'
+      const what = (e.field === 'action' || e.field === 'family')
         ? `<strong>${fmtVal(e.new_value)}</strong>`
         : `${esc(FIELD_LABELS[e.field] || e.field)}：<span style="white-space:pre-wrap;">${fmtVal(e.old_value)}</span> → <span style="white-space:pre-wrap;">${fmtVal(e.new_value)}</span>`;
       return `<tr><td style="white-space:nowrap;padding:6px 10px 6px 0;color:var(--muted);font-family:'DM Mono',monospace;font-size:12px;">${esc(t)}</td>`
@@ -867,6 +867,7 @@
 
     allRecords = data || [];
     await mergeActionLog();
+    await loadFamilyMarks();
     populateYearFilter();
     applyFilters();
     document.getElementById('dataTable').style.display = 'table';
@@ -1113,6 +1114,54 @@
     >${opts}</select>`;
   }
 
+  // ── 同家人工确认（存入审计表 admissions_edits_2031，不改主表）──
+  let familyMarks = {};
+  const pairKey = (a, b) => [String(a), String(b)].sort().join('|');
+
+  async function loadFamilyMarks() {
+    const { data, error } = await db.from('admissions_edits_2031')
+      .select('record_id,old_value,new_value,edited_at')
+      .eq('field', 'family')
+      .order('edited_at', { ascending: true })
+      .limit(5000);
+    if (error) { console.warn('[读取同家确认失败]', error.message); return; }
+    familyMarks = {};
+    (data || []).forEach(e => { familyMarks[pairKey(e.record_id, e.old_value)] = e.new_value; });
+  }
+
+  function openFamilyDialog(idA, idB) {
+    const find = id => allRecords.find(r => String(r.id) === String(id));
+    const a = find(idA), b = find(idB);
+    if (!a || !b) return;
+    const esc = v => String(v || '—').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    const info = r => `<div style="border:1px solid #ddd;border-radius:6px;padding:8px 10px;margin-bottom:8px;">编号${r.member_no}<br>学生：${esc(r.student_name_cn)} / ${esc(r.student_name_en)}<br>高中：${esc(r.high_school)}<br>提交者：${esc(r.submitter_name)}，微信号：${esc(r.submitter_contact)}<br>邮箱：${esc(r.submitter_email)}</div>`;
+    const box = document.createElement('div');
+    box.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:16px;';
+    box.innerHTML = `<div style="background:#fff;color:#1a1a1a;border-radius:10px;padding:16px;width:100%;max-width:420px;max-height:90%;overflow:auto;font-size:14px;line-height:1.6;text-align:left;">
+      ${info(a)}${info(b)}
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button data-v="同家" style="flex:1;padding:10px;border:0;border-radius:6px;background:#0736a4;color:#fff;">确认同家</button>
+        <button data-v="不是同家" style="flex:1;padding:10px;border:1px solid #999;border-radius:6px;background:#fff;color:#1a1a1a;">不是同家</button>
+        <button data-v="" style="padding:10px 14px;border:0;background:none;color:#666;">取消</button>
+      </div></div>`;
+    box.onclick = async ev => {
+      if (ev.target === box) return box.remove();
+      const v = ev.target.dataset ? ev.target.dataset.v : undefined;
+      if (v === undefined) return;
+      if (!v) return box.remove();
+      const { data: { session } } = await db.auth.getSession();
+      const { error } = await db.from('admissions_edits_2031').insert({
+        record_id: a.id, field: 'family', old_value: String(b.id), new_value: v,
+        edited_by: session?.user?.email || null, edited_at: new Date().toISOString(),
+      });
+      if (error) { alert('保存失败：' + error.message); return; }
+      familyMarks[pairKey(a.id, b.id)] = v;
+      box.remove();
+      applyFilters();
+    };
+    document.body.appendChild(box);
+  }
+
   // ── 同家识别（只做标注，不改编号和数据库）──
   function findFamilies(records) {
     const low = v => String(v || '').trim().toLowerCase();
@@ -1127,7 +1176,11 @@
       cn: cnKey(r.student_name_cn), en: words(r.student_name_en)
     }));
     const map = {};
-    const add = (a, b, sure, why) => (map[a.r.id] = map[a.r.id] || []).push({ no: b.r.member_no, sure, why });
+    const add = (a, b, sure, why) => {
+      const mark = familyMarks[pairKey(a.r.id, b.r.id)];
+      if (mark === '不是同家') return;
+      (map[a.r.id] = map[a.r.id] || []).push({ no: b.r.member_no, id: b.r.id, sure: sure || mark === '同家', done: mark === '同家', why: mark === '同家' ? '管理员已确认' : why });
+    };
     items.forEach((a, i) => items.slice(i + 1).forEach(b => {
       const sameSchool = a.school && a.school === b.school;
       const why = [];
@@ -1308,7 +1361,7 @@
 
       return `<tr id="row-${r.id}"${r.left_group_at ? ' class="row-left-group"' : r.not_joined ? ' class="row-not-joined"' : ''}>
         <td style="text-align:center;padding:8px 6px;">${actionCell}</td>
-        <td style="text-align:center;font-weight:400;font-family:'DM Mono',monospace;">${r.member_no ?? '—'}${(families[r.id] || []).map(m => `<div title="${m.why}" style="margin-top:4px;white-space:nowrap;font-size:11px;padding:1px 6px;border-radius:4px;background:${m.sure ? '#dbe8ff' : '#d4af37'};color:${m.sure ? '#0736a4' : '#2f2300'};">${m.sure ? '同家' : '疑似'}${m.no}</div>`).join('')}${otherClasses(r.notes).map(y => `<div style="margin-top:4px;white-space:nowrap;font-size:11px;padding:0 6px;border-radius:4px;border:1px solid #0736a4;color:#0736a4;">提及${y}届</div>`).join('')}</td>
+        <td style="text-align:center;font-weight:400;font-family:'DM Mono',monospace;">${r.member_no ?? '—'}${(families[r.id] || []).map(m => `<div title="${m.why}" onclick="openFamilyDialog('${r.id}','${m.id}')" style="cursor:pointer;margin-top:4px;white-space:nowrap;font-size:11px;padding:1px 6px;border-radius:4px;background:${m.sure ? '#dbe8ff' : '#d4af37'};color:${m.sure ? '#0736a4' : '#2f2300'};">${m.sure ? '同家' : '疑似'}${m.no}${m.done ? ' ✓' : ''}</div>`).join('')}${otherClasses(r.notes).map(y => `<div style="margin-top:4px;white-space:nowrap;font-size:11px;padding:0 6px;border-radius:4px;border:1px solid #0736a4;color:#0736a4;">提及${y}届</div>`).join('')}</td>
         <td style="text-align:center;padding:8px 6px;">${joinedCell}</td>
         <td><textarea
           class="notes-ta"
