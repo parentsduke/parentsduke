@@ -1176,6 +1176,7 @@
 
     try {
       // 检查邮箱或姓名是否已提交过申请（串行，命中即拦截）
+      const hasChineseName = nameCn && !nameCn.includes('不适用');
       const dup = await db.rpc('check_duplicate_2031', {
         p_email: submitterEmail || null,
         p_name_cn: hasChineseName ? nameCn : null,
