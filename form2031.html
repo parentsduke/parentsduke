@@ -1176,33 +1176,16 @@
 
     try {
       // 检查邮箱或姓名是否已提交过申请（串行，命中即拦截）
-      const dupEmail = await db.from('admissions_submissions_2031')
-        .select('id')
-        .eq('submitter_email', submitterEmail)
-        .limit(1);
-      if (dupEmail.data && dupEmail.data.length > 0) {
+      const dup = await db.rpc('check_duplicate_2031', {
+        p_email: submitterEmail || null,
+        p_name_cn: hasChineseName ? nameCn : null,
+        p_name_en: nameEn || null,
+      });
+      if (dup.error) throw new Error(dup.error.message);
+      if (dup.data) {
         btn.disabled = false; btn.textContent = '提 交';
-        showError('该邮箱已提交过申请，请勿重复提交。如有疑问请联系管理员。');
+        showError((dup.data === 'email' ? '该邮箱' : '该姓名') + '已提交过申请，请勿重复提交。如有疑问请联系管理员。');
         return;
-      }
-      const hasChineseName = nameCn && !nameCn.includes('不适用');
-      if (hasChineseName) {
-        const dupNameCn = await db.from('admissions_submissions_2031')
-          .select('id').eq('student_name_cn', nameCn).limit(1);
-        if (dupNameCn.data && dupNameCn.data.length > 0) {
-          btn.disabled = false; btn.textContent = '提 交';
-          showError('该姓名已提交过申请，请勿重复提交。如有疑问请联系管理员。');
-          return;
-        }
-      }
-      if (nameEn && nameEn.trim().length > 1) {
-        const dupNameEn = await db.from('admissions_submissions_2031')
-          .select('id').ilike('student_name_en', nameEn.trim()).limit(1);
-        if (dupNameEn.data && dupNameEn.data.length > 0) {
-          btn.disabled = false; btn.textContent = '提 交';
-          showError('该姓名已提交过申请，请勿重复提交。如有疑问请联系管理员。');
-          return;
-        }
       }
       // 等待所有仍在上传中的文件完成（最多30秒）
       const waitForUpload = (type) => new Promise((resolve) => {
@@ -1310,15 +1293,9 @@
         wx_nickname:       wx_nickname || null,
       };
 
-      let ins = await db.from('admissions_submissions_2031').insert(payload).select('id').single();
-      if (ins.error && /campus_event/.test(ins.error.message || '')) {   // 数据库还没加新列：去掉新列重试（活动信息已写进备注）
-        delete payload.campus_event_attended; delete payload.campus_event_name; delete payload.campus_event_date; delete payload.campus_event_known_parent;
-        delete payload.offcampus_event_attended; delete payload.offcampus_event_name; delete payload.offcampus_event_date; delete payload.offcampus_event_known_parent;
-        ins = await db.from('admissions_submissions_2031').insert(payload).select('id').single();
-      }
-      const insertedData = ins.data, error = ins.error;
-      if (error) throw new Error(error.message);
-      const insertedId = insertedData?.id;
+      const ins = await db.rpc('submit_admission_2031', { p: payload });
+      if (ins.error) throw new Error(ins.error.message);
+      const insertedId = ins.data;
 
       // ── 触发 notify-admin-2031（邮件，发给 admins_2031 全部管理员）──
       try {
