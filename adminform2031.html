@@ -854,7 +854,7 @@
     const { data, error } = await db
       .from('admissions_submissions_2031')
       .select('*')
-      .eq('class_year', 2031)
+      .in('class_year', [2028, 2029, 2030, 2031])
       .order('created_at', { ascending: false });
 
     document.getElementById('tableLoading').style.display = 'none';
