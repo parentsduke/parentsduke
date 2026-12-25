@@ -2328,10 +2328,10 @@
         body: JSON.stringify({
           email, studentName, link,
           recordId, qrId: qrRow.id,
-          subject: 'Duke 2031 家长群入群二维码 · 扯谈Duke家长群',
+          subject: `Duke ${(allRecords.find(r => r.id === recordId) || {}).class_year || 2031} 家长群入群二维码 · 扯谈Duke家长群`,
           replyTo: 'parentsduke@gmail.com',
-          bodyLine1: '您好！您的 Duke 2031 届家长群入群申请已批准。',
-          bodyLine2: '请点击下方按钮扫码加入 2031 届家长微信群：',
+          bodyLine1: `您好！您的 Duke ${(allRecords.find(r => r.id === recordId) || {}).class_year || 2031} 届家长群入群申请已批准。`,
+          bodyLine2: `请点击下方按钮扫码加入 ${(allRecords.find(r => r.id === recordId) || {}).class_year || 2031} 届家长微信群：`,
           bodyLine3: nicknameNotice(recordId),
         }),
       });
