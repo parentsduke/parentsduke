@@ -375,20 +375,16 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
     }
 
     try {
-      const { data, error } = await db
-        .from('admissions_submissions_2031')
-        .select('id, student_name_cn, student_name_en, class_year, admission_type, committed_letter_path, dorm_photo_path, dorm_building, portal_screenshot_path, student_id_path')
-        .eq('id', recordId)
-        .single();
+      const { data, error } = await db.rpc('get_upload_record_2031', { p_id: recordId });
 
       if (error || !data) {
         showError('记录不存在，请联系管理员重新发送链接。');
         return;
       }
 
-      // 2031 专用上传页：只接受 2031 届记录，避免用其他届次的 id 误传
-      if (data.class_year && Number(data.class_year) !== 2031) {
-        showError('此链接不属于 2031 届，请联系管理员重新发送。');
+      // 接受 2028–2031 届记录
+      if (data.class_year && ![2028, 2029, 2030, 2031].includes(Number(data.class_year))) {
+        showError('此链接不适用，请联系管理员重新发送。');
         return;
       }
 
@@ -653,41 +649,16 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
 
       const dbField = MODE_CONFIG[pageMode].dbField;
 
-      // 读取现有路径，合并为数组（追加模式）
-      const { data: current } = await db
-        .from('admissions_submissions_2031')
-        .select(dbField)
-        .eq('id', recordId)
-        .single();
-
-      let existing = [];
-      const existingRaw = current?.[dbField];
-      if (existingRaw) {
-        try {
-          existing = JSON.parse(existingRaw);
-          if (!Array.isArray(existing)) existing = [existing];
-        } catch(e) { existing = [existingRaw]; }
-      }
-      const newPaths = [...existing, finalPath];
-      const newValue = newPaths.length === 1 ? newPaths[0] : JSON.stringify(newPaths);
-
-      const updatePayload = { [dbField]: newValue };
-
-      // 宿舍模式同时保存楼名
-      if (pageMode === 'dorm') {
-        const building = (document.getElementById('dormBuilding').value || '').trim();
-        if (building) updatePayload.dorm_building = building;
-      }
-
-      const { error: updErr } = await db
-        .from('admissions_submissions_2031')
-        .update(updatePayload)
-        .eq('id', recordId);
+      // 追加保存（在数据库函数里合并路径）
+      const building = pageMode === 'dorm' ? (document.getElementById('dormBuilding').value || '').trim() : '';
+      const { data: fileCount, error: updErr } = await db.rpc('attach_upload_2031', {
+        p_id: recordId, p_field: dbField, p_path: finalPath, p_building: building || null,
+      });
 
       if (updErr) throw new Error('保存失败：' + updErr.message);
 
       showScreen('screenSuccess');
-      notifyAdminUploaded(pageMode, newPaths.length);
+      notifyAdminUploaded(pageMode, fileCount);
 
     } catch(e) {
       showMsg('❌ ' + e.message);
