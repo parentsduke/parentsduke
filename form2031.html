@@ -380,7 +380,7 @@
 </header>
 
 <div class="hero">
-  <div class="hero-badge" style="font-size:16px;font-weight:400;letter-spacing:2px;color:#f5ecd4;border:1px solid #B8963E;padding:6px 16px;">Class of 2031</div>
+  <div class="hero-badge" style="font-size:16px;font-weight:400;letter-spacing:2px;color:#f5ecd4;border:1px solid #B8963E;padding:6px 16px;">Classes of 2028–2031</div>
   <h1>扯谈 Duke 群欢迎您</h1>
   <div style="display:inline-block;margin-top:12px;padding:8px 14px;border-radius:8px;background:rgba(255,255,255,0.08);color:#f5ecd4;font-size:14px;line-height:1.6;"> 其他届家长申请时，请在备注栏说明届次</div>
 </div>
@@ -520,8 +520,15 @@
             <option value="RD">RD（常规）</option>
           </select>
         </div>
-        <div class="form-group" style="display:none;">
-          <input type="hidden" id="fYear" value="2031"/>
+        <div class="form-group">
+          <label>届别 <span class="req">*</span></label>
+          <select id="fYear" onchange="updateNicknamePreview()">
+            <option value="">请选择</option>
+            <option value="2031">2031届</option>
+            <option value="2030">2030届</option>
+            <option value="2029">2029届</option>
+            <option value="2028">2028届</option>
+          </select>
         </div>
         <div class="form-group full" id="committedGroup">
           <label>是否已 Committed（仅 RD 适用）<span class="req">*</span></label>
@@ -1091,7 +1098,7 @@
     const nameEn   = nameEnFirst + ' ' + nameEnLast;
     const school   = document.getElementById('fSchool').value.trim();
     const location = getLocationValue();
-    const year     = '2031'; // 2031届专用，固定值
+    const year     = document.getElementById('fYear').value;
     const college  = (document.getElementById('fCollege').value || '').trim();
     const notes    = document.getElementById('fNotes').value.trim();
     const type     = document.getElementById('fType').value;
@@ -1117,6 +1124,7 @@
     }
     if (!college)  { showError('请选择学院'); return; }
 
+    if (!year) { showError('请选择届别'); return; }
     if (!type)  { showError('请选择录取类型'); return; }
     if (type === 'RD' && !rdCommitted) { showError('请选择是否已 Committed'); return; }
     if (type === 'RD' && rdCommitted === 'true' && !committedFile) { showError('已 Committed 需上传 Committed Letter 作为凭证'); return; }
@@ -1424,7 +1432,7 @@
     const nickname  = document.getElementById('fSubmitterName').value.trim();
     const role      = document.getElementById('fParentRole').value;
     const childFirst= document.getElementById('fNameEnFirst').value.trim();
-    const year      = '2031'; // 2031届专用，固定值
+    const year      = document.getElementById('fYear').value;
     const college   = (document.getElementById('fCollege').value || '').trim();
     const locCountry= document.getElementById('fLocationCountry').value;
     const locSecond = document.getElementById('fLocationSecond')?.value || '';
@@ -1518,7 +1526,7 @@
     document.getElementById('fLocationSecondGroup').style.display = 'none';
     document.getElementById('fLocationOtherGroup').style.display  = 'none';
     document.getElementById('fType').value = '';
-    document.getElementById('fYear').value = '2031';
+    document.getElementById('fYear').value = '';
     document.getElementById('fCommitted').value = '';
     document.getElementById('committedGroup').classList.remove('show');
     updateUploadVisibility('', '');
