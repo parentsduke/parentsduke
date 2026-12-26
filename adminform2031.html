@@ -873,6 +873,13 @@
     document.getElementById('dataTable').style.display = 'table';
   }
 
+  // 按实际文字宽度计算昵称框（左右留白 8px + 边框）
+  const nickCtx = document.createElement('canvas').getContext('2d');
+  function nickWidth(text) {
+    nickCtx.font = '13px sans-serif';
+    return Math.max(60, Math.ceil(nickCtx.measureText(text || '输入昵称').width) + 20) + 'px';
+  }
+
   function populateYearFilter() {
     const years = [...new Set(allRecords.map(r => r.class_year).filter(Boolean))].sort();
     const sel = document.getElementById('filterYear');
@@ -1410,7 +1417,8 @@
           placeholder="输入昵称"
           onblur="saveNickname('${r.id}', this.value)"
           onkeydown="if(event.key==='Enter')this.blur()"
-          style="width:${Math.max(100, [...String(r.wx_nickname || '')].reduce((w, c) => w + (c.codePointAt(0) > 255 ? 14 : 9), 26))}px;font-size:13px;border:1px solid #ddd;border-radius:4px;
+          oninput="this.style.width = nickWidth(this.value)"
+          style="width:${nickWidth(r.wx_nickname)};box-sizing:border-box;font-family:sans-serif;font-size:13px;border:1px solid #ddd;border-radius:4px;
                  padding:4px 8px;background:#fff;color:#1a1a1a;outline:none;"
           onfocus="this.style.borderColor='#0736a4'"
         /></td>
