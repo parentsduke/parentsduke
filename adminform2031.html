@@ -1375,7 +1375,7 @@
       const joinedCell = !canJoin
         ? '<span class="no-file">—</span>'
         : r.joined_group_at
-          ? `<button onclick="unmarkJoined('${r.id}','${esc(safeNameRaw)}')" title="点击取消已进群" style="padding:3px 10px;background:#0f766e;color:#fff;border:none;border-radius:5px;font-size:11px;cursor:pointer;font-family:'Noto Serif SC',serif;white-space:nowrap;">✅ 已进群</button>`
+          ? `<button onclick="unmarkJoined('${r.id}','${esc(safeNameRaw)}')" title="点击取消已进群" style="padding:3px 10px;background:#0f766e;color:#fff;border:none;border-radius:5px;font-size:11px;cursor:pointer;font-family:'Noto Serif SC',serif;white-space:nowrap;">已进群</button>`
           : `<button onclick="markJoined('${r.id}','${esc(safeNameRaw)}',true)" title="点击标记已进群" style="padding:3px 10px;background:#fff;color:#0f766e;border:1px solid #0f766e;border-radius:5px;font-size:11px;cursor:pointer;font-family:'Noto Serif SC',serif;white-space:nowrap;">标记进群</button>`;
       const actionCell = `<div class="catalist-wrap">
         <button onclick="toggleCatMenu(event,'actmenu-${r.id}')"
