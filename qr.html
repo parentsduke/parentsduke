@@ -175,13 +175,8 @@
     <canvas id="qrCanvas"></canvas>
     <div id="qrLabel">Duke 家长入群驿站</div>
     <div class="notice">
-      ⚠️ 本链接为<strong>一次性链接</strong><br/>
-      请立即扫码，刷新后将无法再次查看<br/>
-      如需重新获取，请联系管理员
-    </div>
-    <div id="countdownBar">
-      🔴 请勿关闭此页面！关闭后链接永久失效<br/>
-      剩余可查看时间：<strong id="countdownText">15:00</strong>
+      ⚠️ 本链接 <strong>7 天内有效</strong>，请勿转发<br/>
+      过期后如需重新获取，请联系管理员
     </div>
   </div>
 
@@ -189,7 +184,7 @@
   <div id="stateExpired">
     <div class="icon">🔒</div>
     <h2>链接已失效</h2>
-    <p>此链接已被使用或已过期<br/>请联系管理员获取新链接</p>
+    <p>此链接已过期<br/>请联系管理员获取新链接</p>
   </div>
 
   <!-- 无效链接 -->
@@ -202,11 +197,10 @@
 </div>
 
 <script>
+  const VALID_DAYS = 7;
   const SUPABASE_URL     = 'https://ritglkwqpwlcjwemhfqd.supabase.co';
   const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJpdGdsa3dxcHdsY2p3ZW1oZnFkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzE3MzEyMTQsImV4cCI6MjA4NzMwNzIxNH0.TqjETAEGcWTd2CbvkMnmfm6bKHLtZHjXbsy3dtPuEB8';
-  const EXPIRE_MINUTES = 15;
 
-  let countdownTimer = null;
 
   async function init() {
     const params = new URLSearchParams(window.location.search);
@@ -214,13 +208,6 @@
 
     if (!token) {
       show('stateInvalid'); return;
-    }
-
-    // 检查 sessionStorage：本次会话是否已经打开过
-    const sessionKey = 'qr_opened_' + token;
-    if (sessionStorage.getItem(sessionKey)) {
-      // 已在本次会话打开过，但刷新了（session仍在）——视为失效
-      show('stateExpired'); return;
     }
 
     try {
@@ -236,13 +223,14 @@
 
       const row = data[0];
 
-      // 已被打开过（opened_at 有值）→ 失效
-      if (row.opened_at) {
+      // 生成链接 7 天后失效（旧记录无生成时间的，从首次打开算起）
+      const start = row.reserved_at || row.opened_at;
+      if (start && Date.now() - Date.parse(start) > VALID_DAYS * 86400000) {
         show('stateExpired'); return;
       }
 
       // 第一次打开：记录 opened_at，标记 used
-      await fetch(
+      if (!row.opened_at) await fetch(
         `${SUPABASE_URL}/rest/v1/private_qr_links?token=eq.${encodeURIComponent(token)}`,
         {
           method: 'PATCH',
@@ -256,16 +244,11 @@
         }
       );
 
-      // 在 sessionStorage 里标记已打开（关闭后清除）
-      sessionStorage.setItem(sessionKey, '1');
-
       // 显示二维码（带水印）
       if (row.label) document.getElementById('qrLabel').textContent = row.label;
       await drawQRWithWatermark(row.image_url, row.reserved_for || '');
       show('stateQR');
 
-      // 启动倒计时
-      startCountdown(EXPIRE_MINUTES * 60);
 
     } catch(e) {
       show('stateExpired');
@@ -329,40 +312,11 @@
     });
   }
 
-  function startCountdown(totalSeconds) {
-    const bar = document.getElementById('countdownBar');
-    const txt = document.getElementById('countdownText');
-    bar.style.display = 'block';
-
-    let remaining = totalSeconds;
-
-    countdownTimer = setInterval(() => {
-      remaining--;
-      const m = Math.floor(remaining / 60);
-      const s = remaining % 60;
-      txt.textContent = `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
-
-      // 最后60秒变红闪烁
-      if (remaining <= 60) {
-        bar.classList.add('warning');
-      }
-
-      if (remaining <= 0) {
-        clearInterval(countdownTimer);
-        show('stateExpired');
-      }
-    }, 1000);
-  }
-
   function show(id) {
     document.getElementById('stateLoading').style.display  = 'none';
     document.getElementById('stateQR').style.display       = id === 'stateQR'      ? 'block' : 'none';
     document.getElementById('stateExpired').style.display  = id === 'stateExpired' ? 'block' : 'none';
     document.getElementById('stateInvalid').style.display  = id === 'stateInvalid' ? 'block' : 'none';
-    if (id === 'stateExpired' && countdownTimer) {
-      clearInterval(countdownTimer);
-      document.getElementById('countdownBar').style.display = 'none';
-    }
   }
 
   init();
