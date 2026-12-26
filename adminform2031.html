@@ -576,6 +576,7 @@
           <th style="min-width:80px;">操作</th>
           <th style="white-space:nowrap;text-align:center;" onclick="sortBy('member_no')">提交编号</th>
           <th style="min-width:80px;text-align:center;" onclick="sortBy('joined_group_at')">已进群</th>
+          <th onclick="sortBy('submitter_contact')">微信号</th>
           <th onclick="sortBy('wx_nickname')">微信昵称</th>
           <th onclick="sortBy('committed')">Committed</th>
           <th onclick="sortBy('student_name_cn')">中文姓名</th>
@@ -587,7 +588,6 @@
           <th onclick="sortBy('major')">专业</th>
           <th onclick="sortBy('notes')">备注</th>
           <th onclick="sortBy('submitter_name')">提交者</th>
-          <th onclick="sortBy('submitter_contact')">微信号</th>
           <th onclick="sortBy('submitter_email')">邮箱</th>
           <th>宿舍照片</th>
           <th>录取通知书</th>
@@ -1396,13 +1396,14 @@
           oninput="autoGrow(this)"
           onblur="saveField('${r.id}', 'admin_notes', this.value, this)"
           onkeydown="if((event.ctrlKey||event.metaKey)&&event.key==='Enter')this.blur()"
-          style="width:220px;min-height:38px;overflow:hidden;font:inherit;font-size:13px;line-height:1.5;border:1px solid #ddd;border-radius:4px;padding:4px 8px;background:#fff;color:var(--blue);font-weight:500;outline:none;resize:none;"
+          style="width:140px;min-height:38px;overflow:hidden;font:inherit;font-size:13px;line-height:1.5;border:1px solid #ddd;border-radius:4px;padding:4px 8px;background:#fff;color:var(--blue);font-weight:500;outline:none;resize:none;"
           onfocus="this.style.borderColor='#0736a4'"
         >${String(r.admin_notes || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}</textarea></td>
         <td style="text-align:center;"><span style="display:inline-block;padding:3px 10px;border-radius:12px;font-family:'DM Mono',monospace;font-size:12px;font-weight:600;color:#fff;background:${({2028:'#7b3fa0',2029:'#2e7d4f',2030:'#c2630a',2031:'#012169'})[r.class_year] || '#888'};">${r.class_year || '—'}</span></td>
         <td style="text-align:center;padding:8px 6px;">${actionCell}</td>
         <td style="text-align:center;font-weight:400;font-family:'DM Mono',monospace;">${r.member_no ?? '—'}${(families[r.id] || []).map(m => `<div title="${m.why}" onclick="openFamilyDialog('${r.id}','${m.id}')" style="cursor:pointer;margin-top:4px;white-space:nowrap;font-size:11px;padding:1px 6px;border-radius:4px;background:${m.sure ? '#dbe8ff' : '#d4af37'};color:${m.sure ? '#0736a4' : '#2f2300'};">${m.sure ? '同家' : '疑似'}${m.no}${m.done ? ' ✓' : ''}</div>`).join('')}</td>
         <td style="text-align:center;padding:8px 6px;">${joinedCell}</td>
+        <td><span style="font-family:'DM Mono',monospace;font-size:12px;">${r.submitter_contact || '—'}</span></td>
         <td><input
           type="text"
           value="${r.wx_nickname || ''}"
@@ -1423,7 +1424,6 @@
         <td>${r.major || '<span style=\"color:var(--muted)\">—</span>'}</td>
         <td style="font-size:12px;color:var(--muted);"><div style="width:240px;white-space:pre-wrap;word-break:break-word;line-height:1.5;text-align:left;">${String(r.notes || '—').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}</div></td>
         <td>${r.submitter_name || '<span style=\"color:var(--muted)\">—</span>'}</td>
-        <td><span style="font-family:'DM Mono',monospace;font-size:12px;">${r.submitter_contact || '—'}</span></td>
         <td><span style="font-family:'DM Mono',monospace;font-size:12px;">${r.submitter_email || '—'}</span>${r.submitter_email && emailCount[r.submitter_email] > 1 ? `<span style="margin-left:4px;background:#C84B31;color:#fff;font-size:10px;font-weight:700;padding:1px 5px;border-radius:4px;font-family:'DM Mono',monospace;">×${emailCount[r.submitter_email]}</span>` : ''}</td>
         <td>${dormCell}</td>
         <td>${letterCell}</td>
