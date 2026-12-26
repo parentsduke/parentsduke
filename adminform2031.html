@@ -570,6 +570,7 @@
     <table id="dataTable" style="display:none;">
       <thead>
         <tr>
+          <th onclick="sortBy('class_year')">届次</th>
           <th style="min-width:80px;">操作</th>
           <th style="white-space:nowrap;text-align:center;" onclick="sortBy('member_no')">提交编号</th>
           <th style="min-width:80px;text-align:center;" onclick="sortBy('joined_group_at')">已进群</th>
@@ -582,7 +583,6 @@
           <th onclick="sortBy('high_school')">高中学校</th>
           <th onclick="sortBy('location')">地区</th>
           <th onclick="sortBy('admission_type')">录取类型</th>
-          <th onclick="sortBy('class_year')">届次</th>
           <th onclick="sortBy('college')">学院</th>
           <th onclick="sortBy('major')">专业</th>
           <th onclick="sortBy('notes')">备注</th>
@@ -1360,8 +1360,9 @@
       </div>`;
 
       return `<tr id="row-${r.id}"${r.left_group_at ? ' class="row-left-group"' : r.not_joined ? ' class="row-not-joined"' : ''}>
+        <td style="text-align:center;"><span style="display:inline-block;padding:3px 10px;border-radius:12px;font-family:'DM Mono',monospace;font-size:12px;font-weight:600;color:#fff;background:${({2028:'#7b3fa0',2029:'#2e7d4f',2030:'#c2630a',2031:'#012169'})[r.class_year] || '#888'};">${r.class_year || '—'}</span></td>
         <td style="text-align:center;padding:8px 6px;">${actionCell}</td>
-        <td style="text-align:center;font-weight:400;font-family:'DM Mono',monospace;">${r.member_no ?? '—'}${(families[r.id] || []).map(m => `<div title="${m.why}" onclick="openFamilyDialog('${r.id}','${m.id}')" style="cursor:pointer;margin-top:4px;white-space:nowrap;font-size:11px;padding:1px 6px;border-radius:4px;background:${m.sure ? '#dbe8ff' : '#d4af37'};color:${m.sure ? '#0736a4' : '#2f2300'};">${m.sure ? '同家' : '疑似'}${m.no}${m.done ? ' ✓' : ''}</div>`).join('')}${otherClasses(r.notes).map(y => `<div style="margin-top:4px;white-space:nowrap;font-size:11px;padding:0 6px;border-radius:4px;border:1px solid #0736a4;color:#0736a4;">提及${y}届</div>`).join('')}</td>
+        <td style="text-align:center;font-weight:400;font-family:'DM Mono',monospace;">${r.member_no ?? '—'}${(families[r.id] || []).map(m => `<div title="${m.why}" onclick="openFamilyDialog('${r.id}','${m.id}')" style="cursor:pointer;margin-top:4px;white-space:nowrap;font-size:11px;padding:1px 6px;border-radius:4px;background:${m.sure ? '#dbe8ff' : '#d4af37'};color:${m.sure ? '#0736a4' : '#2f2300'};">${m.sure ? '同家' : '疑似'}${m.no}${m.done ? ' ✓' : ''}</div>`).join('')}</td>
         <td style="text-align:center;padding:8px 6px;">${joinedCell}</td>
         <td><textarea
           class="notes-ta"
@@ -1390,7 +1391,6 @@
         <td>${r.high_school || '<span style=\"color:var(--muted)\">—</span>'}</td>
         <td>${r.location || '<span style=\"color:var(--muted)\">—</span>'}</td>
         <td>${r.admission_type ? `<span class=\"tag tag-${r.admission_type.toLowerCase()}\">${r.admission_type}</span>` : '—'}</td>
-        <td><span style="font-family:'DM Mono',monospace;font-size:12px;">${r.class_year || '—'}</span></td>
         <td>${r.college || '<span style=\"color:var(--muted)\">—</span>'}</td>
         <td>${r.major || '<span style=\"color:var(--muted)\">—</span>'}</td>
         <td style="font-size:12px;color:var(--muted);max-width:140px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"><div style="max-width:140px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${r.notes || '—'}</div></td>
