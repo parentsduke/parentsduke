@@ -767,6 +767,14 @@
     </div>
 
 
+    <div class="form-card">
+      <div class="form-group full">
+        <label>个人微信二维码（选填）</label>
+        <input type="file" id="fWxQr" accept="image/jpeg,image/png,image/webp"/>
+        <div style="margin-top:6px;font-size:12px;color:#888070;line-height:1.6;">上传二维码便于管理员联系您，仅管理员可见，不公开显示。支持 JPG / PNG，不超过 3MB。</div>
+      </div>
+    </div>
+
     <div id="formError" class="msg"></div>
     <button class="btn-submit" id="submitBtn" onclick="submitForm()">提 交</button>
 
@@ -1181,6 +1189,12 @@
     try {
       // 检查邮箱或姓名是否已提交过申请（串行，命中即拦截）
       const hasChineseName = nameCn && !nameCn.includes('不适用');
+      const qrPick = document.getElementById('fWxQr').files[0];
+      if (qrPick && (qrPick.size > 3 * 1024 * 1024 || !['image/jpeg','image/png','image/webp'].includes(qrPick.type))) {
+        btn.disabled = false; btn.textContent = '提 交';
+        showError('微信二维码请上传 3MB 以内的 JPG 或 PNG 图片');
+        return;
+      }
       const dup = await db.rpc('check_duplicate_2031', {
         p_email: submitterEmail || null,
         p_name_cn: hasChineseName ? nameCn : null,
@@ -1301,6 +1315,16 @@
       const ins = await db.rpc('submit_admission_2031', { p: payload });
       if (ins.error) throw new Error(ins.error.message);
       const insertedId = ins.data;
+
+      // ── 上传个人微信二维码（选填；失败不影响申请）──
+      const wxQr = document.getElementById('fWxQr').files[0];
+      if (wxQr) {
+        const fd = new FormData();
+        fd.append('id', insertedId);
+        fd.append('file', wxQr);
+        const up = await db.functions.invoke('upload-wechat-qr', { body: fd });
+        if (up.error) alert('申请已提交成功，但微信二维码上传失败。您无需重新提交，可直接联系管理员。');
+      }
 
       // ── 触发 notify-admin-2031（邮件，发给 admins_2031 全部管理员）──
       try {
