@@ -521,7 +521,7 @@
         </div>
         <div class="form-group">
           <label>届别 <span class="req">*</span></label>
-          <select id="fYear" onchange="updateNicknamePreview()">
+          <select id="fYear" onchange="updateNicknamePreview(); updateUploadVisibility(document.getElementById('fType').value, document.getElementById('fCommitted').value)">
             <option value="">请选择</option>
             <option value="2031">2031届</option>
             <option value="2030">2030届</option>
@@ -852,12 +852,16 @@
     }
     // 未选择录取类型：全部保持隐藏
 
+    // 2030届及以前：开放全部认证选项（均为可选，至少提供一项）
+    const y = Number(document.getElementById('fYear').value);
+    if (y && y <= 2030) { showLetter = showCommittedLetter = showExtras = true; }
+
     letterGroup.style.display = showLetter ? '' : 'none';
     if (!showLetter) removeFile('letter');
 
     committedLetterGroup.style.display = showCommittedLetter ? 'flex' : 'none';
-    if (!showCommittedLetter) {
-      removeFile('committed');
+    if (!showCommittedLetter || (y && y <= 2030)) {
+      if (!showCommittedLetter) removeFile('committed');
       committedLetterLabel.textContent = 'Committed Letter（可选）';
     } else {
       committedLetterLabel.innerHTML = 'Committed Letter <span class="req">*</span>';
@@ -1126,7 +1130,7 @@
     if (!year) { showError('请选择届别'); return; }
     if (!type)  { showError('请选择录取类型'); return; }
     if (type === 'RD' && !rdCommitted) { showError('请选择是否已 Committed'); return; }
-    if (type === 'RD' && rdCommitted === 'true' && !committedFile) { showError('已 Committed 需上传 Committed Letter 作为凭证'); return; }
+    if (Number(year) >= 2031 && type === 'RD' && rdCommitted === 'true' && !committedFile) { showError('已 Committed 需上传 Committed Letter 作为凭证'); return; }
     // Family Weekend 证据：选择"是"时必须填写面对面见过的群内家长
     const fwAttended    = document.getElementById('fFwAttended').value;
     const fwKnownParent = document.getElementById('fFwKnownParent').value.trim();
