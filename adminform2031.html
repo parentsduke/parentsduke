@@ -1396,7 +1396,7 @@
           oninput="autoGrow(this)"
           onblur="saveField('${r.id}', 'admin_notes', this.value, this)"
           onkeydown="if((event.ctrlKey||event.metaKey)&&event.key==='Enter')this.blur()"
-          style="width:140px;min-height:38px;overflow:hidden;font:inherit;font-size:13px;line-height:1.5;border:1px solid #ddd;border-radius:4px;padding:4px 8px;background:#fff;color:var(--blue);font-weight:500;outline:none;resize:none;"
+          style="width:110px;min-height:38px;overflow:hidden;font:inherit;font-size:13px;line-height:1.5;border:1px solid #ddd;border-radius:4px;padding:4px 8px;background:#fff;color:var(--blue);font-weight:500;outline:none;resize:none;"
           onfocus="this.style.borderColor='#0736a4'"
         >${String(r.admin_notes || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}</textarea></td>
         <td style="text-align:center;"><span style="display:inline-block;padding:3px 10px;border-radius:12px;font-family:'DM Mono',monospace;font-size:12px;font-weight:600;color:#fff;background:${({2028:'#7b3fa0',2029:'#2e7d4f',2030:'#c2630a',2031:'#012169'})[r.class_year] || '#888'};">${r.class_year || '—'}</span></td>
@@ -1410,7 +1410,7 @@
           placeholder="输入昵称"
           onblur="saveNickname('${r.id}', this.value)"
           onkeydown="if(event.key==='Enter')this.blur()"
-          style="width:100px;font-size:13px;border:1px solid #ddd;border-radius:4px;
+          style="width:${Math.max(100, [...String(r.wx_nickname || '')].reduce((w, c) => w + (c.codePointAt(0) > 255 ? 14 : 9), 26))}px;font-size:13px;border:1px solid #ddd;border-radius:4px;
                  padding:4px 8px;background:#fff;color:#1a1a1a;outline:none;"
           onfocus="this.style.borderColor='#0736a4'"
         /></td>
