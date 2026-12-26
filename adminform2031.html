@@ -578,6 +578,7 @@
           <th style="min-width:80px;text-align:center;" onclick="sortBy('joined_group_at')">已进群</th>
           <th onclick="sortBy('submitter_contact')">微信号</th>
           <th onclick="sortBy('wx_nickname')">微信昵称</th>
+          <th id="thWxQr" style="display:none;">二维码</th>
           <th onclick="sortBy('committed')">Committed</th>
           <th onclick="sortBy('student_name_cn')">中文姓名</th>
           <th onclick="sortBy('student_name_en')">英文姓名</th>
@@ -867,7 +868,7 @@
 
     allRecords = data || [];
     await mergeActionLog();
-    await loadFamilyMarks(); await loadHistory();
+    await checkQrAccess(); await loadFamilyMarks(); await loadHistory();
     populateYearFilter();
     applyFilters();
     document.getElementById('dataTable').style.display = 'table';
@@ -878,6 +879,25 @@
   function nickWidth(text) {
     nickCtx.font = '13px sans-serif';
     return Math.max(60, Math.ceil(nickCtx.measureText(text || '输入昵称').width) + 20) + 'px';
+  }
+
+  // ── 个人微信二维码：仅指定账号可见（后端同样校验）──
+  let canSeeQr = false;
+  async function checkQrAccess() {
+    const { data } = await db.auth.getSession();
+    canSeeQr = (data.session?.user?.email || '').toLowerCase() === 'weihong_j@yahoo.com';
+    document.getElementById('thWxQr').style.display = canSeeQr ? '' : 'none';
+  }
+
+  async function showWxQr(id) {
+    const { data, error } = await db.functions.invoke('upload-wechat-qr', { body: { id } });
+    if (error) { alert('无法查看二维码'); return; }
+    const url = URL.createObjectURL(data);
+    const box = document.createElement('div');
+    box.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.8);display:flex;align-items:center;justify-content:center;z-index:9999;';
+    box.innerHTML = `<img src="${url}" style="max-width:90%;max-height:90%;background:#fff;">`;
+    box.onclick = () => { URL.revokeObjectURL(url); box.remove(); };
+    document.body.appendChild(box);
   }
 
   function populateYearFilter() {
@@ -1422,6 +1442,7 @@
                  padding:4px 8px;background:#fff;color:#1a1a1a;outline:none;"
           onfocus="this.style.borderColor='#0736a4'"
         /></td>
+        ${canSeeQr ? `<td style="text-align:center;">${r.wechat_qr_path ? `<button onclick="showWxQr('${r.id}')" style="padding:3px 10px;font-size:11px;cursor:pointer;">查看</button>` : '—'}</td>` : ''}
         <td>${committedTag}</td>
         <td>${r.student_name_cn ? `<span style=\"font-weight:600;font-size:13px;\">${r.student_name_cn}</span>` : '<span style=\"color:var(--muted)\">—</span>'}</td>
         <td>${r.student_name_en || '<span style=\"color:var(--muted)\">—</span>'}</td>
