@@ -570,14 +570,14 @@
     <table id="dataTable" style="display:none;">
       <thead>
         <tr>
+          <th onclick="sortBy('created_at')">提交时间</th>
+          <th>管理员备注</th>
           <th onclick="sortBy('class_year')">届次</th>
           <th style="min-width:80px;">操作</th>
           <th style="white-space:nowrap;text-align:center;" onclick="sortBy('member_no')">提交编号</th>
           <th style="min-width:80px;text-align:center;" onclick="sortBy('joined_group_at')">已进群</th>
-          <th>管理员备注</th>
           <th onclick="sortBy('wx_nickname')">微信昵称</th>
           <th onclick="sortBy('committed')">Committed</th>
-          <th onclick="sortBy('created_at')">提交时间</th>
           <th onclick="sortBy('student_name_cn')">中文姓名</th>
           <th onclick="sortBy('student_name_en')">英文姓名</th>
           <th onclick="sortBy('high_school')">高中学校</th>
@@ -867,7 +867,7 @@
 
     allRecords = data || [];
     await mergeActionLog();
-    await loadFamilyMarks();
+    await loadFamilyMarks(); await loadHistory();
     populateYearFilter();
     applyFilters();
     document.getElementById('dataTable').style.display = 'table';
@@ -1114,6 +1114,34 @@
     >${opts}</select>`;
   }
 
+  // ── 每条记录的全部操作历史（表格内直接显示）──
+  let historyMap = {};
+  async function loadHistory() {
+    const rows = [];
+    for (let from = 0; ; from += 1000) {
+      const { data, error } = await db.from('admissions_edits_2031')
+        .select('record_id,field,old_value,new_value,edited_by,edited_at')
+        .order('edited_at', { ascending: false })
+        .range(from, from + 999);
+      if (error) { console.warn('[读取操作历史失败]', error.message); return; }
+      rows.push(...(data || []));
+      if (!data || data.length < 1000) break;
+    }
+    historyMap = {};
+    rows.forEach(e => (historyMap[e.record_id] = historyMap[e.record_id] || []).push(e));
+  }
+
+  function historyInline(recordId) {
+    const esc = v => (v === null || v === undefined || v === '') ? '空'
+      : String(v === 'true' ? '是' : v === 'false' ? '否' : v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    return (historyMap[recordId] || []).map(e => {
+      const t = e.edited_at ? new Date(e.edited_at).toLocaleString('zh-CN', { timeZone: 'America/New_York', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
+      const what = (e.field === 'action' || e.field === 'family') ? esc(e.new_value)
+        : `${esc(FIELD_LABELS[e.field] || e.field)}：${esc(e.old_value)} → ${esc(e.new_value)}`;
+      return `<div style="font-size:12px;line-height:1.5;margin-bottom:4px;text-align:left;width:240px;white-space:normal;word-break:break-word;"><span style="color:var(--muted);">${t}</span> <strong>${esc(actionAdminName(e.edited_by))}</strong> ${what}</div>`;
+    }).join('');
+  }
+
   // ── 同家人工确认（存入审计表 admissions_edits_2031，不改主表）──
   let familyMarks = {};
   const pairKey = (a, b) => [String(a), String(b)].sort().join('|');
@@ -1296,7 +1324,7 @@
       const handledCell = r.handled_by
         ? `<span style="font-size:12px;font-family:'DM Mono',monospace;line-height:1.6;white-space:nowrap;"><strong>${fwEsc(actionAdminName(r.handled_by))}</strong> · ${fwEsc(r.handled_action || '')}<br><span style="color:var(--muted);">${r.handled_at ? new Date(r.handled_at).toLocaleString('zh-CN', { timeZone: 'America/New_York', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }) : ''}</span></span>`
         : '<span class="no-file">—</span>';
-      const handledCellClickable = `<div onclick="openHistoryModal('${r.id}')" style="cursor:pointer;" title="点击查看全部历史">${handledCell}<div style="font-size:11px;color:var(--blue);margin-top:2px;">全部历史 ›</div></div>`;
+      const handledCellClickable = `<div onclick="openHistoryModal('${r.id}')" style="cursor:pointer;" title="点击查看全部历史">${historyInline(r.id) || handledCell}</div>`;
 
       const catalItems = r.submitter_email
         ? `<button class="catalist-item" onclick="closeCatMenu('actmenu-${r.id}');openCataModal('${r.id}','${safeEmail}','${safeName}','${r.class_year||''}')">📧 催信</button>`
@@ -1360,10 +1388,7 @@
       </div>`;
 
       return `<tr id="row-${r.id}"${r.left_group_at ? ' class="row-left-group"' : r.not_joined ? ' class="row-not-joined"' : ''}>
-        <td style="text-align:center;"><span style="display:inline-block;padding:3px 10px;border-radius:12px;font-family:'DM Mono',monospace;font-size:12px;font-weight:600;color:#fff;background:${({2028:'#7b3fa0',2029:'#2e7d4f',2030:'#c2630a',2031:'#012169'})[r.class_year] || '#888'};">${r.class_year || '—'}</span></td>
-        <td style="text-align:center;padding:8px 6px;">${actionCell}</td>
-        <td style="text-align:center;font-weight:400;font-family:'DM Mono',monospace;">${r.member_no ?? '—'}${(families[r.id] || []).map(m => `<div title="${m.why}" onclick="openFamilyDialog('${r.id}','${m.id}')" style="cursor:pointer;margin-top:4px;white-space:nowrap;font-size:11px;padding:1px 6px;border-radius:4px;background:${m.sure ? '#dbe8ff' : '#d4af37'};color:${m.sure ? '#0736a4' : '#2f2300'};">${m.sure ? '同家' : '疑似'}${m.no}${m.done ? ' ✓' : ''}</div>`).join('')}</td>
-        <td style="text-align:center;padding:8px 6px;">${joinedCell}</td>
+        <td style="white-space:nowrap;font-size:12px;color:var(--muted);font-family:'DM Mono',monospace;">${date}</td>
         <td><textarea
           class="notes-ta"
           rows="1"
@@ -1374,6 +1399,10 @@
           style="width:220px;min-height:38px;overflow:hidden;font:inherit;font-size:13px;line-height:1.5;border:1px solid #ddd;border-radius:4px;padding:4px 8px;background:#fff;color:var(--blue);font-weight:500;outline:none;resize:none;"
           onfocus="this.style.borderColor='#0736a4'"
         >${String(r.admin_notes || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}</textarea></td>
+        <td style="text-align:center;"><span style="display:inline-block;padding:3px 10px;border-radius:12px;font-family:'DM Mono',monospace;font-size:12px;font-weight:600;color:#fff;background:${({2028:'#7b3fa0',2029:'#2e7d4f',2030:'#c2630a',2031:'#012169'})[r.class_year] || '#888'};">${r.class_year || '—'}</span></td>
+        <td style="text-align:center;padding:8px 6px;">${actionCell}</td>
+        <td style="text-align:center;font-weight:400;font-family:'DM Mono',monospace;">${r.member_no ?? '—'}${(families[r.id] || []).map(m => `<div title="${m.why}" onclick="openFamilyDialog('${r.id}','${m.id}')" style="cursor:pointer;margin-top:4px;white-space:nowrap;font-size:11px;padding:1px 6px;border-radius:4px;background:${m.sure ? '#dbe8ff' : '#d4af37'};color:${m.sure ? '#0736a4' : '#2f2300'};">${m.sure ? '同家' : '疑似'}${m.no}${m.done ? ' ✓' : ''}</div>`).join('')}</td>
+        <td style="text-align:center;padding:8px 6px;">${joinedCell}</td>
         <td><input
           type="text"
           value="${r.wx_nickname || ''}"
@@ -1385,7 +1414,6 @@
           onfocus="this.style.borderColor='#0736a4'"
         /></td>
         <td>${committedTag}</td>
-        <td style="white-space:nowrap;font-size:12px;color:var(--muted);font-family:'DM Mono',monospace;">${date}</td>
         <td>${r.student_name_cn ? `<span style=\"font-weight:600;font-size:13px;\">${r.student_name_cn}</span>` : '<span style=\"color:var(--muted)\">—</span>'}</td>
         <td>${r.student_name_en || '<span style=\"color:var(--muted)\">—</span>'}</td>
         <td>${r.high_school || '<span style=\"color:var(--muted)\">—</span>'}</td>
@@ -1393,7 +1421,7 @@
         <td>${r.admission_type ? `<span class=\"tag tag-${r.admission_type.toLowerCase()}\">${r.admission_type}</span>` : '—'}</td>
         <td>${r.college || '<span style=\"color:var(--muted)\">—</span>'}</td>
         <td>${r.major || '<span style=\"color:var(--muted)\">—</span>'}</td>
-        <td style="font-size:12px;color:var(--muted);max-width:140px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"><div style="max-width:140px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${r.notes || '—'}</div></td>
+        <td style="font-size:12px;color:var(--muted);"><div style="width:240px;white-space:pre-wrap;word-break:break-word;line-height:1.5;text-align:left;">${String(r.notes || '—').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}</div></td>
         <td>${r.submitter_name || '<span style=\"color:var(--muted)\">—</span>'}</td>
         <td><span style="font-family:'DM Mono',monospace;font-size:12px;">${r.submitter_contact || '—'}</span></td>
         <td><span style="font-family:'DM Mono',monospace;font-size:12px;">${r.submitter_email || '—'}</span>${r.submitter_email && emailCount[r.submitter_email] > 1 ? `<span style="margin-left:4px;background:#C84B31;color:#fff;font-size:10px;font-weight:700;padding:1px 5px;border-radius:4px;font-family:'DM Mono',monospace;">×${emailCount[r.submitter_email]}</span>` : ''}</td>
