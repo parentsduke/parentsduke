@@ -775,14 +775,14 @@
 
     <div class="form-card">
       <div class="form-group full">
-        <label>个人微信二维码</label>
+        <label>申请者微信二维码 <span class="req">*</span></label>
         <input type="file" id="fWxQr" accept="image/jpeg,image/png,image/webp" style="display:none;"
           onchange="document.getElementById('wxQrName').textContent = this.files[0] ? this.files[0].name : '未选择图片'"/>
         <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
           <button type="button" onclick="document.getElementById('fWxQr').click()" style="padding:8px 16px;border:1px solid #003087;border-radius:7px;background:#fff;color:#003087;font-size:14px;cursor:pointer;">选择图片</button>
           <span id="wxQrName" style="font-size:13px;color:#888070;word-break:break-all;">未选择图片</span>
         </div>
-        <div style="margin-top:6px;font-size:12px;color:#888070;line-height:1.6;">上传二维码便于管理员联系您，仅管理员可见，不公开显示。支持 JPG / PNG，不超过 3MB。</div>
+        <div style="margin-top:6px;font-size:12px;color:#888070;line-height:1.6;">必须上传，便于管理员直接通过微信与您沟通。仅管理员可见，不公开显示。支持 JPG / PNG，不超过 3MB。</div>
       </div>
     </div>
 
@@ -1207,7 +1207,12 @@
       // 检查邮箱或姓名是否已提交过申请（串行，命中即拦截）
       const hasChineseName = nameCn && !nameCn.includes('不适用');
       const qrPick = document.getElementById('fWxQr').files[0];
-      if (qrPick && (qrPick.size > 3 * 1024 * 1024 || !['image/jpeg','image/png','image/webp'].includes(qrPick.type))) {
+      if (!qrPick) {
+        btn.disabled = false; btn.textContent = '提 交';
+        showError('请上传您的微信二维码');
+        return;
+      }
+      if ((qrPick.size > 3 * 1024 * 1024 || !['image/jpeg','image/png','image/webp'].includes(qrPick.type))) {
         btn.disabled = false; btn.textContent = '提 交';
         showError('微信二维码请上传 3MB 以内的 JPG 或 PNG 图片');
         return;
