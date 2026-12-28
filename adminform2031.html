@@ -1042,9 +1042,19 @@
         const { data, error } = await db.from('admissions_submissions_2031').update({ letter_path: value }).eq('id', recordId).select('id');
         if (error) throw new Error('保存失败：' + error.message);
         if (!data || !data.length) throw new Error('保存失败：没有写入任何记录（可能是数据库权限限制）');
-        await logActionOnly(recordId, `管理员代传录取通知书（${added.length} 个文件）`);
         r.letter_path = value;
-        btn.closest('.letter-box').outerHTML = letterHtml(r);
+        const action = `${cur.letter_path ? '补传' : '上传'}录取通知书（${added.length} 个文件）`;
+        const { data: { session } } = await db.auth.getSession();
+        const entry = { record_id: recordId, field: 'action', old_value: null, new_value: action,
+          edited_by: session?.user?.email || null, edited_at: new Date().toISOString() };
+        const { error: logErr } = await db.from('admissions_edits_2031').insert(entry);
+        if (logErr) {
+          alert('⚠️ 文件已保存，但操作历史写入失败：' + logErr.message);
+        } else {
+          (historyMap[recordId] = historyMap[recordId] || []).unshift(entry);
+          Object.assign(r, { handled_by: entry.edited_by, handled_at: entry.edited_at, handled_action: action });
+        }
+        applyFilters();
         alert('✅ 已上传：' + who);
       } catch (e) {
         delete btn.dataset.busy;
