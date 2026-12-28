@@ -481,6 +481,8 @@
     }
     .modal-btn-send:hover { background: var(--navy); }
     .modal-btn-send:disabled { background: #aab4cc; cursor: not-allowed; }
+  
+    .letter-box { display:inline-flex; align-items:center; gap:10px; white-space:nowrap; }
   </style>
 </head>
 <body>
@@ -1002,14 +1004,14 @@
 
   function letterHtml(r) {
     const list = letterPaths(r.letter_path);
-    const links = list.map((u, i) => `<a class="file-link" href="#" onclick="openFile('${u}');return false;">文件${list.length > 1 ? i + 1 : ''}</a>`).join(' ');
-    return `${links} <button type="button" onclick="adminUploadLetter('${r.id}',this)" style="white-space:nowrap;cursor:pointer;">${list.length ? '补传' : '代传'}</button>`;
+    const links = list.map((u, i) => `<a class="file-link" href="#" onclick="openFile('${u}');return false;">文件${list.length > 1 ? i + 1 : ''}</a>`).join('');
+    return `<span class="letter-box">${links}<a class="file-link letter-add" href="#" onclick="adminUploadLetter('${r.id}',this);return false;">${list.length ? '补传' : '上传'}</a></span>`;
   }
 
   // 管理员代传 / 补传录取通知书（追加，不覆盖已有文件）
   function adminUploadLetter(recordId, btn) {
     const r = allRecords.find(x => String(x.id) === String(recordId));
-    if (!r) return;
+    if (!r || btn.dataset.busy) return;
     const input = document.createElement('input');
     input.type = 'file';
     input.accept = 'image/*,.pdf';
@@ -1020,7 +1022,7 @@
       const who = `编号 ${r.member_no} ${r.student_name_cn || ''} ${r.student_name_en || ''}`;
       if (!confirm(`把这 ${files.length} 个文件添加到录取通知书：\n${who}？`)) return;
       const label = btn.textContent;
-      btn.disabled = true;
+      btn.dataset.busy = '1';
       btn.textContent = '上传中…';
       try {
         const added = [];
@@ -1042,10 +1044,10 @@
         if (!data || !data.length) throw new Error('保存失败：没有写入任何记录（可能是数据库权限限制）');
         await logActionOnly(recordId, `管理员代传录取通知书（${added.length} 个文件）`);
         r.letter_path = value;
-        btn.parentElement.innerHTML = letterHtml(r);
+        btn.closest('.letter-box').outerHTML = letterHtml(r);
         alert('✅ 已上传：' + who);
       } catch (e) {
-        btn.disabled = false;
+        delete btn.dataset.busy;
         btn.textContent = label;
         alert('❌ ' + e.message);
       }
