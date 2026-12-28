@@ -1511,7 +1511,7 @@
                  padding:4px 8px;background:#fff;color:#1a1a1a;outline:none;"
           onfocus="this.style.borderColor='#0736a4'"
         /></td>
-        ${canSeeQr ? `<td style="text-align:center;">${r.wechat_qr_path ? `<button onclick="showWxQr('${r.id}')" style="padding:3px 10px;font-size:11px;cursor:pointer;">查看</button>` : '—'}</td>` : ''}
+        ${canSeeQr ? `<td style="text-align:center;">${r.wechat_qr_path ? `<a class="file-link" href="#" onclick="showWxQr('${r.id}');return false;">查看</a>` : '—'}</td>` : ''}
         <td>${committedTag}</td>
         <td>${r.student_name_cn ? `<span style=\"font-weight:600;font-size:13px;\">${r.student_name_cn}</span>` : '<span style=\"color:var(--muted)\">—</span>'}</td>
         <td>${r.student_name_en || '<span style=\"color:var(--muted)\">—</span>'}</td>
