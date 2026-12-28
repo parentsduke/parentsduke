@@ -175,7 +175,7 @@
     <canvas id="qrCanvas"></canvas>
     <div id="qrLabel">Duke 家长入群驿站</div>
     <div class="notice">
-      ⚠️ 本链接 <strong>7 天内有效</strong>，请勿转发<br/>
+      ⚠️ 本链接<strong>首次打开后 7 天内有效</strong>，请勿转发<br/>
       过期后如需重新获取，请联系管理员
     </div>
   </div>
@@ -223,8 +223,8 @@
 
       const row = data[0];
 
-      // 生成链接 7 天后失效（旧记录无生成时间的，从首次打开算起）
-      const start = row.reserved_at || row.opened_at;
+      // 首次打开 7 天后失效
+      const start = row.opened_at;
       if (start && Date.now() - Date.parse(start) > VALID_DAYS * 86400000) {
         show('stateExpired'); return;
       }
