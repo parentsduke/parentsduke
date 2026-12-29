@@ -175,8 +175,9 @@
     <canvas id="qrCanvas"></canvas>
     <div id="qrLabel">Duke 家长入群驿站</div>
     <div class="notice">
-      ⚠️ 本链接<strong>首次打开后 7 天内有效</strong>，请勿转发<br/>
-      过期后如需重新获取，请联系管理员
+      ⏱ 剩余可查看时间：<strong id="countdownText">15:00</strong><br/>
+      请在 15 分钟内扫码，请勿转发<br/>
+      失效后可自行重新获取，最多 3 次
     </div>
   </div>
 
@@ -184,7 +185,8 @@
   <div id="stateExpired">
     <div class="icon">🔒</div>
     <h2>链接已失效</h2>
-    <p>此链接已过期<br/>请联系管理员获取新链接</p>
+    <p id="expiredText">此链接已过期<br/>请联系管理员获取新链接</p>
+    <button type="button" id="renewBtn" onclick="renewLink()" style="display:none;margin-top:14px;padding:12px 24px;border:none;border-radius:8px;background:#003087;color:#fff;font-size:15px;cursor:pointer;"></button>
   </div>
 
   <!-- 无效链接 -->
@@ -197,7 +199,8 @@
 </div>
 
 <script>
-  const VALID_DAYS = 7;
+  const VALID_MINUTES = 15;
+  const MAX_RENEWS = 3;
   const SUPABASE_URL     = 'https://ritglkwqpwlcjwemhfqd.supabase.co';
   const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJpdGdsa3dxcHdsY2p3ZW1oZnFkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzE3MzEyMTQsImV4cCI6MjA4NzMwNzIxNH0.TqjETAEGcWTd2CbvkMnmfm6bKHLtZHjXbsy3dtPuEB8';
 
@@ -223,11 +226,11 @@
 
       const row = data[0];
 
-      // 首次打开 7 天后失效
-      const start = row.opened_at;
-      if (start && Date.now() - Date.parse(start) > VALID_DAYS * 86400000) {
-        show('stateExpired'); return;
-      }
+      // 首次打开 15 分钟后失效；失效后家长可自行重新获取
+      const openedAt = row.opened_at ? Date.parse(row.opened_at) : Date.now();
+      const secondsLeft = Math.floor(VALID_MINUTES * 60 - (Date.now() - openedAt) / 1000);
+      renewsLeft = MAX_RENEWS - (row.renew_count || 0);
+      if (secondsLeft <= 0) { showExpired(); return; }
 
       // 第一次打开：记录 opened_at，标记 used
       if (!row.opened_at) await fetch(
@@ -248,6 +251,7 @@
       if (row.label) document.getElementById('qrLabel').textContent = row.label;
       await drawQRWithWatermark(row.image_url, row.reserved_for || '');
       show('stateQR');
+      startCountdown(secondsLeft);
 
 
     } catch(e) {
@@ -317,6 +321,52 @@
     document.getElementById('stateQR').style.display       = id === 'stateQR'      ? 'block' : 'none';
     document.getElementById('stateExpired').style.display  = id === 'stateExpired' ? 'block' : 'none';
     document.getElementById('stateInvalid').style.display  = id === 'stateInvalid' ? 'block' : 'none';
+  }
+
+  // ── 倒计时与重新获取 ──
+  let renewsLeft = 0;
+
+  function startCountdown(seconds) {
+    const end = Date.now() + seconds * 1000;
+    const tick = () => {
+      const left = Math.max(0, Math.round((end - Date.now()) / 1000));
+      document.getElementById('countdownText').textContent =
+        String(Math.floor(left / 60)).padStart(2, '0') + ':' + String(left % 60).padStart(2, '0');
+      if (left === 0) { clearInterval(timer); showExpired(); }
+    };
+    const timer = setInterval(tick, 1000);
+    tick();
+  }
+
+  function showExpired() {
+    const btn = document.getElementById('renewBtn');
+    if (renewsLeft > 0) {
+      document.getElementById('expiredText').textContent = '二维码查看时间已到，您可以自行重新获取。';
+      btn.textContent = `重新获取（还可 ${renewsLeft} 次）`;
+      btn.style.display = 'inline-block';
+    } else {
+      document.getElementById('expiredText').textContent = '重新获取次数已用完，请联系管理员。';
+      btn.style.display = 'none';
+    }
+    show('stateExpired');
+  }
+
+  async function renewLink() {
+    const btn = document.getElementById('renewBtn');
+    btn.disabled = true;
+    const token = new URLSearchParams(window.location.search).get('token');
+    try {
+      const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/renew_qr_link`, {
+        method: 'POST',
+        headers: { 'apikey': SUPABASE_ANON_KEY, 'Authorization': `Bearer ${SUPABASE_ANON_KEY}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ p_token: token })
+      });
+      if (!res.ok || (await res.json()) !== true) throw new Error('renew failed');
+      location.reload();
+    } catch (e) {
+      btn.disabled = false;
+      document.getElementById('expiredText').textContent = '重新获取失败，请稍后再试或联系管理员。';
+    }
   }
 
   init();
