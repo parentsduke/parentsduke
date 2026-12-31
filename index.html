@@ -696,7 +696,29 @@ function toggleWeekly(btn){btn.classList.toggle("open");btn.nextElementSibling.c
     <div class="accordion-body">
       <div style="padding:0 20px;font-size:18px;color:#000080;">
         <p>一届届 Duke 学子，一段段成长故事</p>
-        <img src="https://raw.githubusercontent.com/parentsduke/students/main/1797814387136.png" alt="学生活动图片" loading="lazy" style="display:block;width:100%;height:auto;border-radius:8px;">
+        <div id="student-photos">
+          <img src="https://raw.githubusercontent.com/parentsduke/students/main/1797814387136.png" alt="历届学生介绍图片" loading="lazy" style="display:block;width:100%;height:auto;border-radius:8px;margin-bottom:12px;">
+          <img src="https://raw.githubusercontent.com/parentsduke/students/main/student_story.png" alt="历届学生介绍图片" loading="lazy" style="display:block;width:100%;height:auto;border-radius:8px;margin-bottom:12px;">
+        </div>
+        <script>
+        (function () {
+          var box = document.getElementById('student-photos');
+          fetch('https://api.github.com/repos/parentsduke/students/contents/')
+            .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+            .then(function (files) {
+              var list = files.filter(function (f) { return /\.(png|jpe?g|gif|webp)$/i.test(f.name); });
+              if (!list.length) return;
+              var tpl = box.querySelector('img');
+              box.textContent = '';
+              list.forEach(function (f) {
+                var img = tpl.cloneNode();
+                img.src = f.download_url;
+                box.appendChild(img);
+              });
+            })
+            .catch(function () {});
+        })();
+        </script>
       </div>
     </div>
   </div>
