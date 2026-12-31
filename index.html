@@ -696,10 +696,11 @@ function toggleWeekly(btn){btn.classList.toggle("open");btn.nextElementSibling.c
     <div class="accordion-body">
       <div style="padding:0 20px;font-size:18px;color:#000080;">
         <p>一届届 Duke 学子，一段段成长故事</p>
-        <div id="student-photos">
-          <img src="https://raw.githubusercontent.com/parentsduke/students/main/1797814387136.png" alt="历届学生介绍图片" loading="lazy" style="display:block;width:100%;height:auto;border-radius:8px;margin-bottom:12px;">
-          <img src="https://raw.githubusercontent.com/parentsduke/students/main/student_story.png" alt="历届学生介绍图片" loading="lazy" style="display:block;width:100%;height:auto;border-radius:8px;margin-bottom:12px;">
+        <div id="student-photos" style="display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;padding-bottom:8px;">
+          <img src="https://raw.githubusercontent.com/parentsduke/students/main/1797814387136.png" alt="历届学生介绍图片" loading="lazy" onclick="window.open(this.src)" style="flex:0 0 85%;width:85%;height:60vh;object-fit:contain;scroll-snap-align:center;border-radius:8px;cursor:zoom-in;">
+          <img src="https://raw.githubusercontent.com/parentsduke/students/main/student_story.png" alt="历届学生介绍图片" loading="lazy" onclick="window.open(this.src)" style="flex:0 0 85%;width:85%;height:60vh;object-fit:contain;scroll-snap-align:center;border-radius:8px;cursor:zoom-in;">
         </div>
+        <p style="margin:4px 0 0;font-size:13px;color:#777;text-align:center;">左右滑动看更多 · 点图片可打开原图放大</p>
         <script>
         (function () {
           var box = document.getElementById('student-photos');
