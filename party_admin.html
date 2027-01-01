@@ -119,6 +119,7 @@ table{width:100%;border-collapse:collapse;font-size:14px;} th,td{padding:8px 10p
 <div class="notice" id="stats"></div>
 <button class="btn ghost" id="export" type="button">导出 CSV</button>
 <div class="wrap"><table id="table"></table></div>
+<div class="card" style="margin-top:16px"><b>活动照片</b><div id="photos"></div></div>
 </section></main>
 <script>
 const SUPABASE_URL='https://ritglkwqpwlcjwemhfqd.supabase.co', SUPABASE_ANON_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJpdGdsa3dxcHdsY2p3ZW1oZnFkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzE3MzEyMTQsImV4cCI6MjA4NzMwNzIxNH0.TqjETAEGcWTd2CbvkMnmfm6bKHLtZHjXbsy3dtPuEB8';
@@ -145,6 +146,15 @@ async function loadEvents(id){
   $('sel').value=id??(events[0]?.id||'');
   await pick();
 }
+async function showPhotos(id){
+  const p=id?await rpc('party_photo_list',{p_event:id}):[];
+  $('photos').replaceChildren(...p.map(x=>{
+    const d=document.createElement('div'),i=document.createElement('img'),b=document.createElement('button');
+    d.style.cssText='display:inline-block;margin:6px;text-align:center';i.src=x.url;i.loading='lazy';i.style.cssText='display:block;width:100px;height:100px;object-fit:cover';b.textContent='删除';
+    b.onclick=async()=>{if(!confirm('确认删除这张照片？'))return;try{await api('/functions/v1/party-photo',{action:'delete',id:x.id});await showPhotos(id);}catch(e){fail(e);}};
+    d.append(i,b);return d;
+  }));
+}
 async function pick(){
   events=await rpc('party_admin_events',{});
   const e=events.find(x=>x.id===$('sel').value);
@@ -152,6 +162,7 @@ async function pick(){
   $('ev').reset();
   if(e){['title','starts','place','capacity'].forEach(k=>$(k).value=e[k]??'');$('closes').value=local(e.closes_at);$('show').checked=e.show_list;$('fee').value=e.fee;METHODS.forEach(k=>{$(k+'_text').value=e.pay?.[k]?.text||'';$(k+'_qr').value=e.pay?.[k]?.qr||'';});}
   METHODS.forEach(preview);
+  showPhotos(e?.id).catch(fail);
   $('share').hidden=!e; $('share').textContent='复制报名链接';
   list=e?await rpc('party_admin_list',{p_event:e.id}):[];
   const sum=s=>list.filter(r=>r.status===s).reduce((a,r)=>a+r.guests,0);
