@@ -133,7 +133,7 @@ async function api(path,body){
 const rpc=(f,b)=>api('/rest/v1/rpc/'+f,b);
 async function copy(text,btn){try{await navigator.clipboard.writeText(text);btn.textContent='已复制';}catch(e){prompt('请长按复制：',text);}}
 
-const EVENT=new URLSearchParams(location.search).get('e')||'party2027', STORE='party_'+EVENT;
+const EVENT=new URLSearchParams(location.search).get('e')||'', STORE='party_'+EVENT;
 const newToken=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('');
 let saved={}; try{saved=JSON.parse(localStorage.getItem(STORE))||{};}catch(e){}
 let token=new URLSearchParams(location.hash.slice(1)).get('k')||saved.token||newToken();
@@ -172,7 +172,7 @@ async function showPay(){
   Object.entries(NAMES).forEach(([k,label])=>{
     const m=ev.pay?.[k]; if(!m||(!m.text&&!m.qr)) return;
     add('h3',label); if(m.text) add('p',m.text).style.whiteSpace='pre-wrap';
-    if(m.qr&&/^https:\/\//.test(m.qr)){const i=add('img','');i.src=m.qr;i.alt=label+'收款码';i.style.maxWidth='220px';}
+    if(m.qr&&/^(https:\/\/|data:image\/)/.test(m.qr)){const i=add('img','');i.src=m.qr;i.alt=label+'收款码';i.style.maxWidth='220px';}
   });
 }
 async function load(fill){
@@ -217,5 +217,6 @@ $('cancel').onclick=async()=>{
   b.textContent='取消报名';
 };
 $('another').onclick=()=>{token=newToken();history.replaceState(null,'',location.pathname+location.search);$('form').reset();renderTags([]);showMine(false);setMsg('');};
-load(true).catch(()=>setMsg('加载失败，请刷新重试。','err'));
+if(!EVENT) $('info').textContent='请使用群里发布的活动报名链接。';
+else load(true).catch(()=>setMsg('加载失败，请刷新重试。','err'));
 </script></body></html>

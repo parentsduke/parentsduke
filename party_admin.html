@@ -149,6 +149,7 @@ async function pick(){
   const e=events.find(x=>x.id===$('sel').value);
   $('ev').reset();
   if(e){['title','starts','place','capacity'].forEach(k=>$(k).value=e[k]??'');$('closes').value=local(e.closes_at);$('show').checked=e.show_list;$('fee').value=e.fee;METHODS.forEach(k=>{$(k+'_text').value=e.pay?.[k]?.text||'';$(k+'_qr').value=e.pay?.[k]?.qr||'';});}
+  METHODS.forEach(preview);
   $('share').hidden=!e; $('share').textContent='复制报名链接';
   list=e?await rpc('party_admin_list',{p_event:e.id}):[];
   const sum=s=>list.filter(r=>r.status===s).reduce((a,r)=>a+r.guests,0);
@@ -172,6 +173,27 @@ async function pick(){
     }
   });
 }
+// 收款码：选图后缩小，直接存进活动数据
+function preview(k){const v=$(k+'_qr').value,i=$(k+'_img');i.hidden=!v;$(k+'_del').hidden=!v;if(v)i.src=v;}
+METHODS.forEach(k=>{
+  const url=$(k+'_qr'), file=document.createElement('input'), img=document.createElement('img'), del=document.createElement('button');
+  url.hidden=true;url.style.display='none';
+  file.type='file';file.accept='image/*';file.id=k+'_file';
+  img.id=k+'_img';img.style.cssText='display:block;max-width:180px;margin-top:8px';img.hidden=true;
+  del.id=k+'_del';del.type='button';del.textContent='移除收款码';del.hidden=true;
+  const label=document.createElement('div');label.textContent='收款二维码（选图片上传）';
+  url.after(label,file,img,del);
+  del.onclick=()=>{url.value='';file.value='';preview(k);};
+  file.onchange=async()=>{
+    if(!file.files[0]) return;
+    try{
+      const bmp=await createImageBitmap(file.files[0]), r=Math.min(1,700/Math.max(bmp.width,bmp.height));
+      const c=document.createElement('canvas');c.width=bmp.width*r;c.height=bmp.height*r;
+      const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(bmp,0,0,c.width,c.height);
+      url.value=c.toDataURL('image/jpeg',0.9);preview(k);
+    }catch(e){setMsg('图片读取失败，请换 JPG 或 PNG。','err');}
+  };
+});
 $('login').onsubmit=async ev=>{
   ev.preventDefault();setMsg('登录中…');jwt='';
   try{
