@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="robots" content="noindex, nofollow">
+<title>聚会报名管理</title>
+<style>
+  :root{
+    --navy:#0b1f45; --navy-deep:#071433; --duke-blue:#00539b; --sky:#3d6fb4; --sky-soft:#e7eef8;
+    --paper:#f8f9fb; --paper-warm:#fbfaf6; --ink:#1c2433; --ink-soft:#4a5568; --line:#dbe3f0; --gold:#b78d4f;
+    --radius:14px; --shadow:0 8px 28px rgba(11,31,69,0.08);
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0; background:var(--paper); color:var(--ink); line-height:1.6;
+    font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;
+  }
+  .bar{background:var(--duke-blue);}
+  .bar-in{max-width:640px;margin:0 auto;padding:14px 20px;color:#fff;font-weight:700;font-size:16px;display:flex;align-items:center;gap:8px;}
+  .dot{width:7px;height:7px;border-radius:50%;background:var(--gold);display:inline-block;}
+  .bar-in{flex-wrap:wrap;}
+  .bar-tag{margin-left:auto;font-size:13px;font-weight:500;color:rgba(255,255,255,.88);}
+  .bar-tag a{color:#fff;text-decoration:none;border-bottom:1px solid rgba(255,255,255,.45);}
+  .site-foot{max-width:640px;margin:0 auto;padding:18px 20px 36px;border-top:1px solid var(--line);text-align:center;font-size:13.5px;color:var(--ink-soft);}
+  .site-foot b{color:var(--navy);font-weight:600;}
+  .site-foot a{color:var(--duke-blue);text-decoration:none;font-weight:600;}
+  .hero{max-width:640px;margin:20px auto 0;padding:0 20px;}
+  .hero img{width:100%;display:block;aspect-ratio:3/2;object-fit:cover;object-position:center;border-radius:var(--radius);border:1px solid var(--line);box-shadow:var(--shadow);}
+  main{max-width:640px;margin:0 auto;padding:24px 20px 60px;}
+  .eyebrow{color:var(--gold);font-size:13px;font-weight:600;letter-spacing:.04em;}
+  h1{font-size:22px;margin:2px 0 6px;color:var(--navy-deep);}
+  .lead{color:var(--ink-soft);font-size:14.5px;margin:0 0 22px;}
+  .notice{background:var(--sky-soft);border-left:4px solid var(--gold);border-radius:10px;padding:14px 16px;margin:0 0 20px;font-size:14.5px;line-height:1.8;}
+  .notice b{color:var(--navy);}
+  .card{background:#fff;border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:24px;}
+  .field{margin-bottom:18px;}
+  .field > label{display:block;font-size:13px;color:var(--ink-soft);margin-bottom:6px;font-weight:500;}
+  select,input[type=text]{
+    width:100%;border:1px solid var(--line);border-radius:8px;padding:11px 12px;font-size:16px;
+    font-family:inherit;color:var(--ink);background:var(--paper-warm);
+  }
+  select:focus,input[type=text]:focus{outline:none;border-color:var(--sky);background:#fff;}
+  .radio-row{display:flex;gap:10px;}
+  .radio-row label{
+    flex:1;display:flex;align-items:center;justify-content:center;gap:8px;padding:11px;
+    border:1px solid var(--line);border-radius:8px;background:var(--paper-warm);cursor:pointer;font-size:15px;
+  }
+  .radio-row input{accent-color:var(--navy);}
+  .radio-row label:has(input:checked){border-color:var(--sky);background:var(--sky-soft);color:var(--navy);font-weight:500;}
+  .btn{
+    width:100%;background:var(--duke-blue);color:#fff;border:none;padding:13px 18px;border-radius:8px;
+    font-size:16px;font-family:inherit;font-weight:500;cursor:pointer;
+  }
+  .btn:hover{background:var(--sky);}
+  .btn:disabled{opacity:.6;cursor:default;}
+  .msg{min-height:22px;margin-top:14px;font-size:14px;color:var(--ink-soft);}
+  .msg.ok{color:#1d7a46;}
+  .msg.err{color:#b3261e;}
+  .done{display:none;margin-top:14px;background:var(--sky-soft);border-radius:10px;padding:14px 16px;font-size:14px;line-height:1.8;}
+  .done.show{display:block;}
+  .btn.ghost{background:#fff;color:var(--duke-blue);border:1px solid var(--line);}
+  .btn.ghost:hover{background:var(--sky-soft);}
+  .modal{position:fixed;inset:0;background:rgba(7,20,51,.55);display:flex;align-items:center;justify-content:center;padding:20px;z-index:100;}
+  .modal[hidden]{display:none;}
+  .modal-card{background:#fff;border-radius:var(--radius);box-shadow:var(--shadow);padding:24px;width:100%;max-width:380px;}
+  .modal-card h2{font-size:18px;margin:0 0 10px;color:var(--navy-deep);}
+  .modal-card p{font-size:14.5px;color:var(--ink-soft);margin:0 0 12px;}
+  .modal-name{background:var(--sky-soft);border-radius:10px;padding:14px 16px;font-size:20px;font-weight:700;color:var(--navy);text-align:center;margin:0 0 14px;word-break:break-all;}
+  .modal-actions{display:flex;flex-direction:column;gap:10px;margin-top:16px;}
+  .foot{color:var(--ink-soft);font-size:12.5px;margin-top:18px;}
+  .pay{display:none;margin-top:14px;background:#fff8e6;border:1px solid #ecd9a8;border-left:4px solid var(--gold);border-radius:10px;padding:14px 16px;font-size:14.5px;line-height:1.8;}
+  .pay.show{display:block;}
+  .pay h3{margin:0 0 6px;font-size:15px;color:var(--navy-deep);}
+  .pay .amt{font-size:22px;font-weight:700;color:var(--navy);}
+  .pay .pill{display:inline-block;border-radius:20px;padding:1px 10px;font-size:12.5px;margin-left:8px;vertical-align:middle;}
+  .pay .donrow{margin-top:8px;padding-top:8px;border-top:1px dashed #ecd9a8;}
+  .pay .pill.todo{background:#fde8e6;color:#b3261e;}
+  .pay .pill.ok{background:#e3f4ea;color:#1d7a46;}
+  .pay .code{display:flex;align-items:center;gap:10px;margin:8px 0;}
+  .pay .code b{font-size:20px;letter-spacing:.06em;color:var(--navy);background:#fff;border:1px dashed var(--gold);border-radius:8px;padding:2px 12px;}
+  .pay .code button{border:1px solid var(--line);background:#fff;border-radius:8px;padding:5px 12px;font-size:13px;cursor:pointer;color:var(--duke-blue);font-family:inherit;}
+  .pay .info{white-space:pre-wrap;background:#fff;border-radius:8px;padding:8px 12px;margin:8px 0;font-size:14px;}
+  .pay .small{font-size:12.5px;color:var(--ink-soft);}
+  .pay .selfpaid{display:flex;align-items:flex-start;gap:8px;margin-top:10px;padding-top:10px;border-top:1px dashed #ecd9a8;font-size:14px;cursor:pointer;}
+  .pay .selfpaid input{margin-top:3px;width:17px;height:17px;flex:none;cursor:pointer;}
+  .pay .selfpaid .note{display:block;font-size:12.5px;color:var(--ink-soft);margin-top:2px;}
+  .fee-note{font-size:13.5px;color:var(--ink-soft);line-height:1.8;margin-top:10px;}
+  .fee-note b{color:var(--navy);}
+  #donateOther{margin-top:8px;}
+  .lookup{margin-bottom:18px;}
+  .lookup .row{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;}
+  .lookup .row .field{flex:1 1 200px;margin:0;}
+  .lookup .btn2{border:1px solid var(--duke-blue);background:#fff;color:var(--duke-blue);border-radius:10px;padding:11px 18px;font-size:14.5px;font-weight:600;cursor:pointer;font-family:inherit;white-space:nowrap;}
+  .lookup .btn2:hover{background:var(--sky-soft);}
+
+input:not([type=radio]):not([type=checkbox]){width:100%;border:1px solid var(--line);border-radius:8px;padding:11px 12px;font-size:16px;font-family:inherit;background:var(--paper-warm);}
+#nametags input{margin-bottom:8px;} .btn.ghost{margin-top:10px;} .card{margin-bottom:16px;}
+.wrap{overflow-x:auto;background:#fff;border:1px solid var(--line);border-radius:10px;}
+table{width:100%;border-collapse:collapse;font-size:14px;} th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap;}
+</style></head><body>
+<header class="bar"><div class="bar-in"><span class="dot"></span>Duke家长各届云集</div></header>
+<main style="max-width:900px">
+<form class="card" id="login"><div class="field"><label>管理员邮箱</label><input type="email" id="email" required></div><div class="field"><label>密码</label><input type="password" id="pass" required></div><button class="btn">登录</button></form>
+<div class="msg" id="msg" role="status"></div>
+<section id="panel" hidden>
+<div class="field"><label>活动</label><select id="sel"></select></div>
+<form class="card" id="ev">
+<div class="field"><label>标题</label><input id="title" required maxlength="100"></div>
+<div class="field"><label>时间</label><input id="starts" maxlength="100"></div>
+<div class="field"><label>地点</label><input id="place" maxlength="200"></div>
+<div class="field"><label>报名截止（按本设备时区）</label><input type="datetime-local" id="closes" required></div>
+<div class="field"><label>人数上限（留空为不限）</label><input type="number" id="capacity" min="1"></div>
+<label><input type="checkbox" id="show"> 在报名页公开名单</label>
+<button class="btn">保存活动</button>
+<button class="btn ghost" type="button" id="share">复制报名链接</button>
+</form>
+<div class="notice" id="stats"></div>
+<button class="btn ghost" id="export" type="button">导出 CSV</button>
+<div class="wrap"><table id="table"></table></div>
+<div class="card" style="margin-top:16px"><b>管理员</b>
+<div class="wrap"><table id="admins"></table></div>
+<form id="addForm"><div class="field"><input type="email" id="newAdmin" placeholder="新管理员邮箱" required></div><button class="btn">添加管理员</button></form>
+<div class="msg" id="adminMsg" role="status"></div></div>
+</section></main>
+<script>
+const SUPABASE_URL='https://ritglkwqpwlcjwemhfqd.supabase.co', SUPABASE_ANON_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJpdGdsa3dxcHdsY2p3ZW1oZnFkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzE3MzEyMTQsImV4cCI6MjA4NzMwNzIxNH0.TqjETAEGcWTd2CbvkMnmfm6bKHLtZHjXbsy3dtPuEB8';
+const $=id=>document.getElementById(id);
+let jwt='';
+const setMsg=(t,c='')=>{$('msg').textContent=t;$('msg').className='msg '+c;};
+async function api(path,body){
+  const res=await fetch(SUPABASE_URL+path,{method:'POST',headers:{'Content-Type':'application/json',apikey:SUPABASE_ANON_KEY,Authorization:'Bearer '+(jwt||SUPABASE_ANON_KEY)},body:JSON.stringify(body)});
+  const t=await res.text();
+  if(!res.ok) throw new Error(res.status+' '+t);
+  return t?JSON.parse(t):null;
+}
+const rpc=(f,b)=>api('/rest/v1/rpc/'+f,b);
+async function copy(text,btn){try{await navigator.clipboard.writeText(text);btn.textContent='已复制';}catch(e){prompt('请长按复制：',text);}}
+
+let events=[], list=[], rows=[];
+const LABEL={yes:'来',maybe:'可能',cancelled:'已取消'};
+const fail=e=>{console.error(e);const m=String(e.message);setMsg(m.includes('forbidden')?'此账号没有管理权限。':m.startsWith('401')?'登录已过期，请刷新后重新登录。':'操作失败，请重试。','err');};
+const local=s=>{const d=new Date(s);return new Date(d-d.getTimezoneOffset()*60000).toISOString().slice(0,16);};
+async function loadEvents(id){
+  events=await rpc('party_admin_events',{});
+  $('sel').replaceChildren(...events.map(e=>new Option(e.title||e.id,e.id)),new Option('＋ 新建活动',''));
+  $('sel').value=id??(events[0]?.id||'');
+  await pick();
+}
+async function pick(){
+  const e=events.find(x=>x.id===$('sel').value);
+  $('ev').reset();
+  if(e){['title','starts','place','capacity'].forEach(k=>$(k).value=e[k]??'');$('closes').value=local(e.closes_at);$('show').checked=e.show_list;}
+  $('share').hidden=!e; $('share').textContent='复制报名链接';
+  list=e?await rpc('party_admin_list',{p_event:e.id}):[];
+  const sum=s=>list.filter(r=>r.status===s).reduce((a,r)=>a+r.guests,0);
+  $('stats').textContent='来：'+sum('yes')+' 人；可能：'+sum('maybe')+' 人；已取消：'+list.filter(r=>r.status==='cancelled').length+' 户';
+  rows=[['姓名','状态','届次','人数','同行人','备注','更新时间'],...list.map(r=>[r.name+(list.filter(x=>x.name===r.name).length>1?'（同名）':''),LABEL[r.status],r.grade,r.guests,r.others.join('、'),r.note,new Date(r.updated_at).toLocaleString('zh-CN')])];
+  $('table').replaceChildren();
+  rows.forEach((cells,i)=>{
+    const tr=$('table').insertRow();
+    cells.forEach(v=>tr.insertCell().textContent=v);
+    if(!i) return;
+    const b=document.createElement('button');b.textContent='删除';
+    b.onclick=async()=>{if(!confirm('确认删除这条报名？'))return;try{await rpc('party_admin_delete',{p_event:e.id,p_token:list[i-1].token});await pick();}catch(x){fail(x);}};
+    tr.insertCell().append(b);
+  });
+}
+async function loadAdmins(){
+  const a=await rpc('party_admin_users',{});
+  $('admins').replaceChildren();
+  a.forEach(u=>{
+    const tr=$('admins').insertRow();tr.insertCell().textContent=u.email;
+    const c=tr.insertCell();
+    if(u.me){c.textContent='当前登录';return;}
+    const b=document.createElement('button');b.textContent='移除';
+    b.onclick=async()=>{if(!confirm('移除管理员 '+u.email+'？'))return;try{await rpc('party_admin_remove',{p_email:u.email});await loadAdmins();}catch(e){fail(e);}};
+    c.append(b);
+  });
+}
+$('addForm').onsubmit=async ev=>{
+  ev.preventDefault();
+  const say=t=>$('adminMsg').textContent=t;
+  try{await rpc('party_admin_add',{p_email:$('newAdmin').value});$('addForm').reset();await loadAdmins();say('✓ 已添加。对方还需要一个同邮箱的 Supabase 账号才能登录。');}
+  catch(e){say('添加失败，请刷新后重试。');}
+};
+$('login').onsubmit=async ev=>{
+  ev.preventDefault();setMsg('登录中…');jwt='';
+  try{
+    jwt=(await api('/auth/v1/token?grant_type=password',{email:$('email').value.trim(),password:$('pass').value})).access_token;
+    await loadEvents();await loadAdmins();$('login').hidden=true;$('panel').hidden=false;setMsg('');
+  }catch(e){if(!jwt)setMsg('登录失败，请检查邮箱和密码。','err');else fail(e);}
+};
+$('sel').onchange=()=>pick().catch(fail);
+$('ev').onsubmit=async ev=>{
+  ev.preventDefault();
+  const id=$('sel').value||'p'+Date.now().toString(36);
+  try{
+    await rpc('party_admin_save',{p_id:id,p_title:$('title').value.trim(),p_starts:$('starts').value.trim(),p_place:$('place').value.trim(),p_closes:new Date($('closes').value).toISOString(),p_capacity:Number($('capacity').value)||null,p_show:$('show').checked});
+    await loadEvents(id);setMsg('✓ 已保存','ok');
+  }catch(e){fail(e);}
+};
+$('share').onclick=()=>copy(new URL('party_signup.html?e='+encodeURIComponent($('sel').value),location.href).href,$('share'));
+$('export').onclick=()=>{
+  const cell=v=>{let s=String(v);if(/^[=+\-@\t\r]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"';};
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob(['\ufeff'+rows.map(r=>r.map(cell).join(',')).join('\r\n')],{type:'text/csv'}));
+  a.download=$('sel').value+'.csv';a.click();
+};
+</script></body></html>

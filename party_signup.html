@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="robots" content="noindex, nofollow">
+<title>聚会报名</title>
+<style>
+  :root{
+    --navy:#0b1f45; --navy-deep:#071433; --duke-blue:#00539b; --sky:#3d6fb4; --sky-soft:#e7eef8;
+    --paper:#f8f9fb; --paper-warm:#fbfaf6; --ink:#1c2433; --ink-soft:#4a5568; --line:#dbe3f0; --gold:#b78d4f;
+    --radius:14px; --shadow:0 8px 28px rgba(11,31,69,0.08);
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0; background:var(--paper); color:var(--ink); line-height:1.6;
+    font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;
+  }
+  .bar{background:var(--duke-blue);}
+  .bar-in{max-width:640px;margin:0 auto;padding:14px 20px;color:#fff;font-weight:700;font-size:16px;display:flex;align-items:center;gap:8px;}
+  .dot{width:7px;height:7px;border-radius:50%;background:var(--gold);display:inline-block;}
+  .bar-in{flex-wrap:wrap;}
+  .bar-tag{margin-left:auto;font-size:13px;font-weight:500;color:rgba(255,255,255,.88);}
+  .bar-tag a{color:#fff;text-decoration:none;border-bottom:1px solid rgba(255,255,255,.45);}
+  .site-foot{max-width:640px;margin:0 auto;padding:18px 20px 36px;border-top:1px solid var(--line);text-align:center;font-size:13.5px;color:var(--ink-soft);}
+  .site-foot b{color:var(--navy);font-weight:600;}
+  .site-foot a{color:var(--duke-blue);text-decoration:none;font-weight:600;}
+  .hero{max-width:640px;margin:20px auto 0;padding:0 20px;}
+  .hero img{width:100%;display:block;aspect-ratio:3/2;object-fit:cover;object-position:center;border-radius:var(--radius);border:1px solid var(--line);box-shadow:var(--shadow);}
+  main{max-width:640px;margin:0 auto;padding:24px 20px 60px;}
+  .eyebrow{color:var(--gold);font-size:13px;font-weight:600;letter-spacing:.04em;}
+  h1{font-size:22px;margin:2px 0 6px;color:var(--navy-deep);}
+  .lead{color:var(--ink-soft);font-size:14.5px;margin:0 0 22px;}
+  .notice{background:var(--sky-soft);border-left:4px solid var(--gold);border-radius:10px;padding:14px 16px;margin:0 0 20px;font-size:14.5px;line-height:1.8;}
+  .notice b{color:var(--navy);}
+  .card{background:#fff;border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:24px;}
+  .field{margin-bottom:18px;}
+  .field > label{display:block;font-size:13px;color:var(--ink-soft);margin-bottom:6px;font-weight:500;}
+  select,input[type=text]{
+    width:100%;border:1px solid var(--line);border-radius:8px;padding:11px 12px;font-size:16px;
+    font-family:inherit;color:var(--ink);background:var(--paper-warm);
+  }
+  select:focus,input[type=text]:focus{outline:none;border-color:var(--sky);background:#fff;}
+  .radio-row{display:flex;gap:10px;}
+  .radio-row label{
+    flex:1;display:flex;align-items:center;justify-content:center;gap:8px;padding:11px;
+    border:1px solid var(--line);border-radius:8px;background:var(--paper-warm);cursor:pointer;font-size:15px;
+  }
+  .radio-row input{accent-color:var(--navy);}
+  .radio-row label:has(input:checked){border-color:var(--sky);background:var(--sky-soft);color:var(--navy);font-weight:500;}
+  .btn{
+    width:100%;background:var(--duke-blue);color:#fff;border:none;padding:13px 18px;border-radius:8px;
+    font-size:16px;font-family:inherit;font-weight:500;cursor:pointer;
+  }
+  .btn:hover{background:var(--sky);}
+  .btn:disabled{opacity:.6;cursor:default;}
+  .msg{min-height:22px;margin-top:14px;font-size:14px;color:var(--ink-soft);}
+  .msg.ok{color:#1d7a46;}
+  .msg.err{color:#b3261e;}
+  .done{display:none;margin-top:14px;background:var(--sky-soft);border-radius:10px;padding:14px 16px;font-size:14px;line-height:1.8;}
+  .done.show{display:block;}
+  .btn.ghost{background:#fff;color:var(--duke-blue);border:1px solid var(--line);}
+  .btn.ghost:hover{background:var(--sky-soft);}
+  .modal{position:fixed;inset:0;background:rgba(7,20,51,.55);display:flex;align-items:center;justify-content:center;padding:20px;z-index:100;}
+  .modal[hidden]{display:none;}
+  .modal-card{background:#fff;border-radius:var(--radius);box-shadow:var(--shadow);padding:24px;width:100%;max-width:380px;}
+  .modal-card h2{font-size:18px;margin:0 0 10px;color:var(--navy-deep);}
+  .modal-card p{font-size:14.5px;color:var(--ink-soft);margin:0 0 12px;}
+  .modal-name{background:var(--sky-soft);border-radius:10px;padding:14px 16px;font-size:20px;font-weight:700;color:var(--navy);text-align:center;margin:0 0 14px;word-break:break-all;}
+  .modal-actions{display:flex;flex-direction:column;gap:10px;margin-top:16px;}
+  .foot{color:var(--ink-soft);font-size:12.5px;margin-top:18px;}
+  .pay{display:none;margin-top:14px;background:#fff8e6;border:1px solid #ecd9a8;border-left:4px solid var(--gold);border-radius:10px;padding:14px 16px;font-size:14.5px;line-height:1.8;}
+  .pay.show{display:block;}
+  .pay h3{margin:0 0 6px;font-size:15px;color:var(--navy-deep);}
+  .pay .amt{font-size:22px;font-weight:700;color:var(--navy);}
+  .pay .pill{display:inline-block;border-radius:20px;padding:1px 10px;font-size:12.5px;margin-left:8px;vertical-align:middle;}
+  .pay .donrow{margin-top:8px;padding-top:8px;border-top:1px dashed #ecd9a8;}
+  .pay .pill.todo{background:#fde8e6;color:#b3261e;}
+  .pay .pill.ok{background:#e3f4ea;color:#1d7a46;}
+  .pay .code{display:flex;align-items:center;gap:10px;margin:8px 0;}
+  .pay .code b{font-size:20px;letter-spacing:.06em;color:var(--navy);background:#fff;border:1px dashed var(--gold);border-radius:8px;padding:2px 12px;}
+  .pay .code button{border:1px solid var(--line);background:#fff;border-radius:8px;padding:5px 12px;font-size:13px;cursor:pointer;color:var(--duke-blue);font-family:inherit;}
+  .pay .info{white-space:pre-wrap;background:#fff;border-radius:8px;padding:8px 12px;margin:8px 0;font-size:14px;}
+  .pay .small{font-size:12.5px;color:var(--ink-soft);}
+  .pay .selfpaid{display:flex;align-items:flex-start;gap:8px;margin-top:10px;padding-top:10px;border-top:1px dashed #ecd9a8;font-size:14px;cursor:pointer;}
+  .pay .selfpaid input{margin-top:3px;width:17px;height:17px;flex:none;cursor:pointer;}
+  .pay .selfpaid .note{display:block;font-size:12.5px;color:var(--ink-soft);margin-top:2px;}
+  .fee-note{font-size:13.5px;color:var(--ink-soft);line-height:1.8;margin-top:10px;}
+  .fee-note b{color:var(--navy);}
+  #donateOther{margin-top:8px;}
+  .lookup{margin-bottom:18px;}
+  .lookup .row{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;}
+  .lookup .row .field{flex:1 1 200px;margin:0;}
+  .lookup .btn2{border:1px solid var(--duke-blue);background:#fff;color:var(--duke-blue);border-radius:10px;padding:11px 18px;font-size:14.5px;font-weight:600;cursor:pointer;font-family:inherit;white-space:nowrap;}
+  .lookup .btn2:hover{background:var(--sky-soft);}
+
+input:not([type=radio]):not([type=checkbox]){width:100%;border:1px solid var(--line);border-radius:8px;padding:11px 12px;font-size:16px;font-family:inherit;background:var(--paper-warm);}
+#nametags input{margin-bottom:8px;} .btn.ghost{margin-top:10px;} .card{margin-bottom:16px;}
+.wrap{overflow-x:auto;background:#fff;border:1px solid var(--line);border-radius:10px;}
+table{width:100%;border-collapse:collapse;font-size:14px;} th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap;}
+</style></head><body>
+<header class="bar"><div class="bar-in"><span class="dot"></span>Duke家长各届云集</div></header>
+<main>
+<h1 id="title">聚会报名</h1>
+<div class="notice" id="info">加载中…</div>
+<form class="card" id="form" hidden>
+<div class="field"><label>能否参加</label><div class="radio-row"><label><input type="radio" name="st" value="yes" required> 来</label><label><input type="radio" name="st" value="maybe"> 可能</label></div></div>
+<div class="field"><label for="name">您的姓名（必填）</label><input id="name" maxlength="50" required></div>
+<div class="field"><label for="grade">届次</label><select id="grade" required><option value="">请选择…</option></select></div>
+<div class="field"><label for="guests">参加人数（含本人）</label><select id="guests" required></select></div>
+<div class="field" id="tagsField" hidden><label>同行人姓名（用于胸牌，请填真实姓名）</label><div id="nametags"></div></div>
+<div class="field"><label for="note">备注（选填）</label><input id="note" maxlength="200"></div>
+<p class="foot" id="public" hidden>本次活动会公开已报名者的姓名、届次和人数。</p>
+<button class="btn" id="submit">提交报名</button>
+</form>
+<div class="msg" id="msg" role="status"></div>
+<div class="card" id="mine" hidden>
+<p>换手机修改或取消时用下面的链接，请勿转发到群里。</p>
+<input id="link" readonly>
+<button class="btn ghost" id="copy" type="button">复制链接</button>
+<button class="btn ghost" id="cancel" type="button">取消报名</button>
+<button class="btn ghost" id="another" type="button">替另一家报名（请先复制上面的链接）</button>
+</div>
+<div class="card" id="listCard" hidden><b>已报名</b><div id="list"></div></div>
+</main>
+<script>
+const SUPABASE_URL='https://ritglkwqpwlcjwemhfqd.supabase.co', SUPABASE_ANON_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJpdGdsa3dxcHdsY2p3ZW1oZnFkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzE3MzEyMTQsImV4cCI6MjA4NzMwNzIxNH0.TqjETAEGcWTd2CbvkMnmfm6bKHLtZHjXbsy3dtPuEB8';
+const $=id=>document.getElementById(id);
+let jwt='';
+const setMsg=(t,c='')=>{$('msg').textContent=t;$('msg').className='msg '+c;};
+async function api(path,body){
+  const res=await fetch(SUPABASE_URL+path,{method:'POST',headers:{'Content-Type':'application/json',apikey:SUPABASE_ANON_KEY,Authorization:'Bearer '+(jwt||SUPABASE_ANON_KEY)},body:JSON.stringify(body)});
+  const t=await res.text();
+  if(!res.ok) throw new Error(res.status+' '+t);
+  return t?JSON.parse(t):null;
+}
+const rpc=(f,b)=>api('/rest/v1/rpc/'+f,b);
+async function copy(text,btn){try{await navigator.clipboard.writeText(text);btn.textContent='已复制';}catch(e){prompt('请长按复制：',text);}}
+
+const EVENT=new URLSearchParams(location.search).get('e')||'party2027', STORE='party_'+EVENT;
+const newToken=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('');
+let saved={}; try{saved=JSON.parse(localStorage.getItem(STORE))||{};}catch(e){}
+let token=new URLSearchParams(location.hash.slice(1)).get('k')||saved.token||newToken();
+const remember=()=>{try{localStorage.setItem(STORE,JSON.stringify({token}));}catch(e){}};
+['2030','2029','2028','2027','往届','研究生','其他'].forEach(g=>$('grade').add(new Option(/^\d/.test(g)?'Class of '+g:g,g)));
+for(let i=1;i<=6;i++) $('guests').add(new Option(i+' 人',i));
+const tags=()=>[...$('nametags').children].map(i=>i.value.trim());
+function renderTags(v=tags()){
+  const n=Number($('guests').value)-1;
+  $('nametags').replaceChildren(...Array.from({length:n},(_,i)=>Object.assign(document.createElement('input'),{maxLength:50,required:true,placeholder:'同行人 '+(i+1),value:v[i]||''})));
+  $('tagsField').hidden=n<1;
+}
+$('guests').onchange=()=>renderTags();
+function showMine(on){
+  $('mine').hidden=!on;
+  $('link').value=location.origin+location.pathname+'?e='+encodeURIComponent(EVENT)+'#k='+token;
+  $('submit').textContent=on?'保存修改':'提交报名';
+  $('copy').textContent='复制链接';
+}
+async function load(fill){
+  const ev=await rpc('party_info',{p_event:EVENT});
+  if(!ev){$('info').textContent='找不到这个活动，请检查链接。';return;}
+  $('title').textContent=ev.title||'聚会报名';
+  $('info').textContent=['时间：'+(ev.starts||'待定'),'地点：'+(ev.place||'待定'),'报名截止：'+new Date(ev.closes_at).toLocaleString('zh-CN'),ev.capacity?'剩余名额：'+ev.remaining+' / '+ev.capacity:''].filter(Boolean).join('\n');
+  $('info').style.whiteSpace='pre-line';
+  $('form').hidden=!ev.open; if(!ev.open) setMsg('报名已截止。');
+  $('public').hidden=$('listCard').hidden=!ev.list;
+  if(ev.list) $('list').replaceChildren(...ev.list.map(r=>Object.assign(document.createElement('div'),{textContent:r.name+'（'+r.grade+'）'+r.guests+' 人'+(r.status==='maybe'?'，可能':'')})));
+  if(!fill) return;
+  const me=await rpc('party_mine',{p_event:EVENT,p_token:token});
+  if(!me) return;
+  remember();
+  ['name','grade','guests','note'].forEach(k=>$(k).value=me[k]);
+  renderTags(me.others);
+  if(me.status==='cancelled') setMsg('您已取消报名。如需重新参加，请选择后保存。');
+  else document.querySelector('input[name=st][value='+me.status+']').checked=true;
+  showMine(true); $('cancel').hidden=me.status==='cancelled';
+}
+$('form').onsubmit=async e=>{
+  e.preventDefault();
+  const name=$('name').value.trim(), others=tags();
+  if(!name||others.some(t=>!t)) return setMsg('请填写姓名','err');
+  $('submit').disabled=true; setMsg('提交中…'); remember();
+  try{
+    await rpc('party_submit',{p_event:EVENT,p_token:token,p_name:name,p_grade:$('grade').value,p_guests:Number($('guests').value),p_others:others,p_note:$('note').value.trim(),p_status:document.querySelector('input[name=st]:checked').value});
+    showMine(true); $('cancel').hidden=false; setMsg('✓ 已提交，谢谢！','ok');
+    load().catch(console.error);
+  }catch(err){
+    const m=String(err.message);
+    setMsg(m.includes('full')?'名额不够了，请减少人数或选“可能”。':m.includes('closed')?'报名已截止。':'提交失败，请稍后重试。','err');
+  }finally{$('submit').disabled=false;}
+};
+$('copy').onclick=()=>copy($('link').value,$('copy'));
+$('cancel').onclick=async()=>{
+  const b=$('cancel');
+  if(b.textContent==='取消报名'){b.textContent='再点一次确认取消';return;}
+  try{await rpc('party_cancel',{p_event:EVENT,p_token:token});b.hidden=true;document.querySelectorAll('input[name=st]').forEach(r=>r.checked=false);setMsg('已取消报名。','ok');load().catch(console.error);}
+  catch(e){setMsg('取消失败，请重试。','err');}
+  b.textContent='取消报名';
+};
+$('another').onclick=()=>{token=newToken();history.replaceState(null,'',location.pathname+location.search);$('form').reset();renderTags([]);showMine(false);setMsg('');};
+load(true).catch(()=>setMsg('加载失败，请刷新重试。','err'));
+</script></body></html>
