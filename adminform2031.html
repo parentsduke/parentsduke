@@ -883,11 +883,11 @@
     return Math.max(60, Math.ceil(nickCtx.measureText(text || '输入昵称').width) + 20) + 'px';
   }
 
-  // ── 个人微信二维码：仅指定账号可见（后端同样校验）──
+  // ── 个人微信二维码：所有管理员可见（后端同样校验）──
   let canSeeQr = false;
   async function checkQrAccess() {
     const { data } = await db.auth.getSession();
-    canSeeQr = (data.session?.user?.email || '').toLowerCase() === 'weihong_j@yahoo.com';
+    canSeeQr = !!data.session && await isAdminServer();
     document.getElementById('thWxQr').style.display = canSeeQr ? '' : 'none';
   }
 
