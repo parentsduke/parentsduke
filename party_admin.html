@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="robots" content="noindex, nofollow">
+<html lang="zh-CN"><head><meta charset="UTF-8"><meta http-equiv="Cache-Control" content="no-cache"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="robots" content="noindex, nofollow">
 <title>聚会报名管理</title>
 <style>
   :root{
@@ -135,9 +135,9 @@ const rpc=(f,b)=>api('/rest/v1/rpc/'+f,b);
 async function copy(text,btn){try{await navigator.clipboard.writeText(text);btn.textContent='已复制';}catch(e){prompt('请长按复制：',text);}}
 
 const METHODS=['wechat','zelle','venmo','paypal'];
-let events=[], list=[], rows=[];
+let shown=null, events=[], list=[], rows=[];
 const LABEL={yes:'来',maybe:'可能',cancelled:'已取消'};
-const fail=e=>{console.error(e);const m=String(e.message);setMsg(m.includes('forbidden')?'此账号没有管理权限。':m.startsWith('401')?'登录已过期，请刷新后重新登录。':'操作失败，请重试。','err');};
+const fail=e=>{console.error(e);const m=String(e.message);if(m.includes('stale')){setMsg('数据已被别人更新，本次没有保存。已载入最新内容，请核对后重做。','err');pick().catch(console.error);return;}setMsg(m.includes('forbidden')?'此账号没有管理权限。':m.startsWith('401')?'登录已过期，请刷新后重新登录。':'操作失败，请重试。','err');};
 const local=s=>{const d=new Date(s);return new Date(d-d.getTimezoneOffset()*60000).toISOString().slice(0,16);};
 async function loadEvents(id){
   events=await rpc('party_admin_events',{});
@@ -146,7 +146,9 @@ async function loadEvents(id){
   await pick();
 }
 async function pick(){
+  events=await rpc('party_admin_events',{});
   const e=events.find(x=>x.id===$('sel').value);
+  shown=e?e.version:null;
   $('ev').reset();
   if(e){['title','starts','place','capacity'].forEach(k=>$(k).value=e[k]??'');$('closes').value=local(e.closes_at);$('show').checked=e.show_list;$('fee').value=e.fee;METHODS.forEach(k=>{$(k+'_text').value=e.pay?.[k]?.text||'';$(k+'_qr').value=e.pay?.[k]?.qr||'';});}
   METHODS.forEach(preview);
@@ -168,7 +170,7 @@ async function pick(){
     if(d!==paid){
       const m=document.createElement('button');
       m.textContent=d>paid?'标记已缴':d?'记录已退差额':'记录已退款';
-      m.onclick=async()=>{if(!confirm(r.name+'：已缴金额记为 $'+d+'？'))return;try{await rpc('party_admin_paid',{p_event:e.id,p_token:r.token,p_amount:d});await pick();}catch(x){fail(x);}};
+      m.onclick=async()=>{if(!confirm(r.name+'：已缴金额记为 $'+d+'？'))return;try{await rpc('party_admin_paid_v2',{p_event:e.id,p_token:r.token,p_amount:d,p_old_paid:r.paid,p_updated:r.updated_at,p_version:e.version});await pick();}catch(x){fail(x);}};
       tr.insertCell().append(m);
     }
     if(paid>0){
@@ -177,7 +179,7 @@ async function pick(){
         if(!confirm('要撤销 '+r.name+'（'+r.token.slice(0,6).toUpperCase()+'）的缴费记录 $'+paid+' 吗？'))return;
         if(!confirm('请再次确认：撤销后已缴金额变为 $0。'))return;
         if((prompt('最后一步：请用简体中文输入“撤销”两个字（繁体或英文无效）')||'').trim()!=='撤销'){setMsg('没有撤销。');return;}
-        try{await rpc('party_admin_paid',{p_event:e.id,p_token:r.token,p_amount:0});await pick();setMsg('已撤销 '+r.name+' 的缴费记录。','ok');}catch(x){fail(x);}
+        try{await rpc('party_admin_paid_v2',{p_event:e.id,p_token:r.token,p_amount:0,p_old_paid:r.paid,p_updated:r.updated_at,p_version:e.version});await pick();setMsg('已撤销 '+r.name+' 的缴费记录。','ok');}catch(x){fail(x);}
       };
       tr.insertCell().append(u);
     }
@@ -216,8 +218,7 @@ $('ev').onsubmit=async ev=>{
   ev.preventDefault();
   const id=$('sel').value||'p'+Date.now().toString(36);
   try{
-    await rpc('party_admin_save',{p_id:id,p_title:$('title').value.trim(),p_starts:$('starts').value.trim(),p_place:$('place').value.trim(),p_closes:new Date($('closes').value).toISOString(),p_capacity:Number($('capacity').value)||null,p_show:$('show').checked});
-    await rpc('party_admin_set_pay',{p_id:id,p_fee:Number($('fee').value)||0,p_pay:Object.fromEntries(METHODS.map(k=>[k,{text:$(k+'_text').value.trim(),qr:$(k+'_qr').value.trim()}]))});
+    await rpc('party_admin_save_v2',{p_id:id,p_version:$('sel').value?shown:null,p_title:$('title').value.trim(),p_starts:$('starts').value.trim(),p_place:$('place').value.trim(),p_closes:new Date($('closes').value).toISOString(),p_capacity:Number($('capacity').value)||null,p_show:$('show').checked,p_fee:Number($('fee').value)||0,p_pay:Object.fromEntries(METHODS.map(k=>[k,{text:$(k+'_text').value.trim(),qr:$(k+'_qr').value.trim()}]))});
     await loadEvents(id);setMsg('✓ 已保存','ok');
   }catch(e){fail(e);}
 };
