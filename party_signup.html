@@ -117,6 +117,7 @@ table{width:100%;border-collapse:collapse;font-size:14px;} th,td{padding:8px 10p
 <button class="btn ghost" id="cancel" type="button">取消报名</button>
 <button class="btn ghost" id="another" type="button">替另一家报名（请先复制上面的链接）</button>
 </div>
+<div class="card" id="payCard" hidden></div>
 <div class="card" id="listCard" hidden><b>已报名</b><div id="list"></div></div>
 </main>
 <script>
@@ -153,6 +154,28 @@ function showMine(on){
   $('submit').textContent=on?'保存修改':'提交报名';
   $('copy').textContent='复制链接';
 }
+const NAMES={wechat:'微信',zelle:'Zelle',venmo:'Venmo',paypal:'PayPal'};
+async function showPay(){
+  const [ev,me]=await Promise.all([rpc('party_info',{p_event:EVENT}),rpc('party_mine',{p_event:EVENT,p_token:token})]);
+  const box=$('payCard'); box.replaceChildren();
+  const fee=Number(ev?.fee||0), paid=Number(me?.paid||0);
+  const due=me&&me.status==='yes'?fee*me.guests:0;
+  box.hidden=!me||(!due&&!paid);
+  if(box.hidden) return;
+  const add=(tag,text)=>{const el=document.createElement(tag);el.textContent=text;box.append(el);return el;};
+  add('b','缴费');
+  add('p','应缴 $'+due.toFixed(2)+'，已确认 $'+paid.toFixed(2)+'（到账后由管理员核对，不是即时的）');
+  if(paid>due) add('p','多缴部分请联系管理员退款。');
+  if(due<=paid) return;
+  const code=token.slice(0,6).toUpperCase();
+  add('p','还需支付 $'+(due-paid).toFixed(2)+'，任选一种方式，备注请写：'+code);
+  const b=add('button','复制备注码');b.type='button';b.className='btn ghost';b.onclick=()=>copy(code,b);
+  Object.entries(NAMES).forEach(([k,label])=>{
+    const m=ev.pay?.[k]; if(!m||(!m.text&&!m.qr)) return;
+    add('h3',label); if(m.text) add('p',m.text).style.whiteSpace='pre-wrap';
+    if(m.qr&&/^https:\/\//.test(m.qr)){const i=add('img','');i.src=m.qr;i.alt=label+'收款码';i.style.maxWidth='220px';}
+  });
+}
 async function load(fill){
   const ev=await rpc('party_info',{p_event:EVENT});
   if(!ev){$('info').textContent='找不到这个活动，请检查链接。';return;}
@@ -162,6 +185,7 @@ async function load(fill){
   $('form').hidden=!ev.open; if(!ev.open) setMsg('报名已截止。');
   $('public').hidden=$('listCard').hidden=!ev.list;
   if(ev.list) $('list').replaceChildren(...ev.list.map(r=>Object.assign(document.createElement('div'),{textContent:r.name+'（'+r.grade+'）'+r.guests+' 人'+(r.status==='maybe'?'，可能':'')})));
+  showPay().catch(console.error);
   if(!fill) return;
   const me=await rpc('party_mine',{p_event:EVENT,p_token:token});
   if(!me) return;

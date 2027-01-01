@@ -107,6 +107,11 @@ table{width:100%;border-collapse:collapse;font-size:14px;} th,td{padding:8px 10p
 <div class="field"><label>地点</label><input id="place" maxlength="200"></div>
 <div class="field"><label>报名截止（按本设备时区）</label><input type="datetime-local" id="closes" required></div>
 <div class="field"><label>人数上限（留空为不限）</label><input type="number" id="capacity" min="1"></div>
+<div class="field"><label>每人费用（美元，0 为免费）</label><input type="number" id="fee" min="0" step="0.01"></div>
+<div class="field"><label>微信 账号或说明（留空则不显示）</label><input id="wechat_text" maxlength="200"><input id="wechat_qr" placeholder="收款码图片网址 https://（选填）"></div>
+<div class="field"><label>Zelle 账号或说明（留空则不显示）</label><input id="zelle_text" maxlength="200"><input id="zelle_qr" placeholder="收款码图片网址 https://（选填）"></div>
+<div class="field"><label>Venmo 账号或说明（留空则不显示）</label><input id="venmo_text" maxlength="200"><input id="venmo_qr" placeholder="收款码图片网址 https://（选填）"></div>
+<div class="field"><label>PayPal 账号或说明（留空则不显示）</label><input id="paypal_text" maxlength="200"><input id="paypal_qr" placeholder="收款码图片网址 https://（选填）"></div>
 <label><input type="checkbox" id="show"> 在报名页公开名单</label>
 <button class="btn">保存活动</button>
 <button class="btn ghost" type="button" id="share">复制报名链接</button>
@@ -133,6 +138,7 @@ async function api(path,body){
 const rpc=(f,b)=>api('/rest/v1/rpc/'+f,b);
 async function copy(text,btn){try{await navigator.clipboard.writeText(text);btn.textContent='已复制';}catch(e){prompt('请长按复制：',text);}}
 
+const METHODS=['wechat','zelle','venmo','paypal'];
 let events=[], list=[], rows=[];
 const LABEL={yes:'来',maybe:'可能',cancelled:'已取消'};
 const fail=e=>{console.error(e);const m=String(e.message);setMsg(m.includes('forbidden')?'此账号没有管理权限。':m.startsWith('401')?'登录已过期，请刷新后重新登录。':'操作失败，请重试。','err');};
@@ -146,12 +152,13 @@ async function loadEvents(id){
 async function pick(){
   const e=events.find(x=>x.id===$('sel').value);
   $('ev').reset();
-  if(e){['title','starts','place','capacity'].forEach(k=>$(k).value=e[k]??'');$('closes').value=local(e.closes_at);$('show').checked=e.show_list;}
+  if(e){['title','starts','place','capacity'].forEach(k=>$(k).value=e[k]??'');$('closes').value=local(e.closes_at);$('show').checked=e.show_list;$('fee').value=e.fee;METHODS.forEach(k=>{$(k+'_text').value=e.pay?.[k]?.text||'';$(k+'_qr').value=e.pay?.[k]?.qr||'';});}
   $('share').hidden=!e; $('share').textContent='复制报名链接';
   list=e?await rpc('party_admin_list',{p_event:e.id}):[];
   const sum=s=>list.filter(r=>r.status===s).reduce((a,r)=>a+r.guests,0);
   $('stats').textContent='来：'+sum('yes')+' 人；可能：'+sum('maybe')+' 人；已取消：'+list.filter(r=>r.status==='cancelled').length+' 户';
-  rows=[['姓名','状态','届次','人数','同行人','备注','更新时间'],...list.map(r=>[r.name+(list.filter(x=>x.name===r.name).length>1?'（同名）':''),LABEL[r.status],r.grade,r.guests,r.others.join('、'),r.note,new Date(r.updated_at).toLocaleString('zh-CN')])];
+  const due=r=>r.status==='yes'?Number(e?.fee||0)*r.guests:0;
+  rows=[['姓名','状态','届次','人数','同行人','备注','更新时间','备注码','应缴','已缴'],...list.map(r=>[r.name+(list.filter(x=>x.name===r.name).length>1?'（同名）':''),LABEL[r.status],r.grade,r.guests,r.others.join('、'),r.note,new Date(r.updated_at).toLocaleString('zh-CN'),r.token.slice(0,6).toUpperCase(),due(r),r.paid])];
   $('table').replaceChildren();
   rows.forEach((cells,i)=>{
     const tr=$('table').insertRow();
@@ -160,6 +167,13 @@ async function pick(){
     const b=document.createElement('button');b.textContent='删除';
     b.onclick=async()=>{if(!confirm('确认删除这条报名？'))return;try{await rpc('party_admin_delete',{p_event:e.id,p_token:list[i-1].token});await pick();}catch(x){fail(x);}};
     tr.insertCell().append(b);
+    const r=list[i-1], d=due(r), paid=Number(r.paid);
+    if(d!==paid){
+      const m=document.createElement('button');
+      m.textContent=d>paid?'标记已缴':d?'记录已退差额':'记录已退款';
+      m.onclick=async()=>{if(!confirm(r.name+'：已缴金额记为 $'+d+'？'))return;try{await rpc('party_admin_paid',{p_event:e.id,p_token:r.token,p_amount:d});await pick();}catch(x){fail(x);}};
+      tr.insertCell().append(m);
+    }
   });
 }
 async function loadAdmins(){
@@ -193,6 +207,7 @@ $('ev').onsubmit=async ev=>{
   const id=$('sel').value||'p'+Date.now().toString(36);
   try{
     await rpc('party_admin_save',{p_id:id,p_title:$('title').value.trim(),p_starts:$('starts').value.trim(),p_place:$('place').value.trim(),p_closes:new Date($('closes').value).toISOString(),p_capacity:Number($('capacity').value)||null,p_show:$('show').checked});
+    await rpc('party_admin_set_pay',{p_id:id,p_fee:Number($('fee').value)||0,p_pay:Object.fromEntries(METHODS.map(k=>[k,{text:$(k+'_text').value.trim(),qr:$(k+'_qr').value.trim()}]))});
     await loadEvents(id);setMsg('✓ 已保存','ok');
   }catch(e){fail(e);}
 };
