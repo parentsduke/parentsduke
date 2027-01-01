@@ -95,7 +95,7 @@ input:not([type=radio]):not([type=checkbox]){width:100%;border:1px solid var(--l
 .wrap{overflow-x:auto;background:#fff;border:1px solid var(--line);border-radius:10px;}
 table{width:100%;border-collapse:collapse;font-size:14px;} th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap;}
 </style></head><body>
-<header class="bar"><div class="bar-in"><span class="dot"></span>Duke家长各届云集</div></header>
+<header class="bar"><div class="bar-in"><span class="dot"></span>扯谈Duke群<span class="bar-tag"><a href="https://dukeparents.org" target="_blank" rel="noopener">dukeparents.org</a></span></div></header>
 <main style="max-width:900px">
 <form class="card" id="login"><div class="field"><label>管理员邮箱</label><input type="email" id="email" required></div><div class="field"><label>密码</label><input type="password" id="pass" required></div><button class="btn">登录</button></form>
 <div class="msg" id="msg" role="status"></div>
@@ -119,10 +119,6 @@ table{width:100%;border-collapse:collapse;font-size:14px;} th,td{padding:8px 10p
 <div class="notice" id="stats"></div>
 <button class="btn ghost" id="export" type="button">导出 CSV</button>
 <div class="wrap"><table id="table"></table></div>
-<div class="card" style="margin-top:16px"><b>管理员</b>
-<div class="wrap"><table id="admins"></table></div>
-<form id="addForm"><div class="field"><input type="email" id="newAdmin" placeholder="新管理员邮箱" required></div><button class="btn">添加管理员</button></form>
-<div class="msg" id="adminMsg" role="status"></div></div>
 </section></main>
 <script>
 const SUPABASE_URL='https://ritglkwqpwlcjwemhfqd.supabase.co', SUPABASE_ANON_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJpdGdsa3dxcHdsY2p3ZW1oZnFkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzE3MzEyMTQsImV4cCI6MjA4NzMwNzIxNH0.TqjETAEGcWTd2CbvkMnmfm6bKHLtZHjXbsy3dtPuEB8';
@@ -176,29 +172,11 @@ async function pick(){
     }
   });
 }
-async function loadAdmins(){
-  const a=await rpc('party_admin_users',{});
-  $('admins').replaceChildren();
-  a.forEach(u=>{
-    const tr=$('admins').insertRow();tr.insertCell().textContent=u.email;
-    const c=tr.insertCell();
-    if(u.me){c.textContent='当前登录';return;}
-    const b=document.createElement('button');b.textContent='移除';
-    b.onclick=async()=>{if(!confirm('移除管理员 '+u.email+'？'))return;try{await rpc('party_admin_remove',{p_email:u.email});await loadAdmins();}catch(e){fail(e);}};
-    c.append(b);
-  });
-}
-$('addForm').onsubmit=async ev=>{
-  ev.preventDefault();
-  const say=t=>$('adminMsg').textContent=t;
-  try{await rpc('party_admin_add',{p_email:$('newAdmin').value});$('addForm').reset();await loadAdmins();say('✓ 已添加。对方还需要一个同邮箱的 Supabase 账号才能登录。');}
-  catch(e){say('添加失败，请刷新后重试。');}
-};
 $('login').onsubmit=async ev=>{
   ev.preventDefault();setMsg('登录中…');jwt='';
   try{
     jwt=(await api('/auth/v1/token?grant_type=password',{email:$('email').value.trim(),password:$('pass').value})).access_token;
-    await loadEvents();await loadAdmins();$('login').hidden=true;$('panel').hidden=false;setMsg('');
+    await loadEvents();$('login').hidden=true;$('panel').hidden=false;setMsg('');
   }catch(e){if(!jwt)setMsg('登录失败，请检查邮箱和密码。','err');else fail(e);}
 };
 $('sel').onchange=()=>pick().catch(fail);
