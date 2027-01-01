@@ -100,12 +100,13 @@ table{width:100%;border-collapse:collapse;font-size:14px;} th,td{padding:8px 10p
 <h1 id="title">聚会报名</h1>
 <div class="notice" id="info">加载中…</div>
 <form class="card" id="form" hidden>
+<p class="foot">一个家庭请由一人统一报名，家人填在同行人里。</p>
 <div class="field"><label for="name">您的姓名（必填）</label><input id="name" maxlength="50" required></div>
 <div class="field"><label for="grade">届次</label><select id="grade" required><option value="">请选择…</option></select></div>
 <div class="field"><label for="guests">参加人数（含本人）</label><select id="guests" required></select></div>
 <div class="field" id="tagsField" hidden><label>同行人姓名（用于胸牌，请填真实姓名）</label><div id="nametags"></div></div>
 <div class="field"><label for="note">备注（选填）</label><input id="note" maxlength="200"></div>
-<p class="foot" id="public" hidden>本次活动会公开已报名者的姓名、届次和人数。</p>
+<p class="foot" id="public" hidden>本次活动会公开已报名者及同行家人的姓名、届次和人数。</p>
 <button class="btn" id="submit">提交报名</button>
 </form>
 <div class="msg" id="msg" role="status"></div>
@@ -117,6 +118,10 @@ table{width:100%;border-collapse:collapse;font-size:14px;} th,td{padding:8px 10p
 <button class="btn ghost" id="another" type="button">替另一家报名（请先复制上面的链接）</button>
 </div>
 <div class="card" id="payCard" hidden></div>
+<div class="card" id="photoCard" hidden><b>活动照片</b>
+<p>照片公开可见，请先征得入镜者同意。报名后可上传，每家最多 10 张。</p>
+<input type="file" id="files" accept="image/*" multiple>
+<div class="msg" id="photoMsg" role="status"></div><div id="photos"></div></div>
 <div class="card" id="listCard" hidden><b>已报名</b><div id="list"></div></div>
 </main>
 <script>
@@ -175,6 +180,30 @@ async function showPay(){
     if(m.qr&&/^(https:\/\/|data:image\/)/.test(m.qr)){const i=add('img','');i.src=m.qr;i.alt=label+'收款码';i.style.maxWidth='220px';}
   });
 }
+async function showPhotos(){
+  const p=await rpc('party_photo_list',{p_event:EVENT});
+  $('photoCard').hidden=false;
+  $('photos').replaceChildren(...p.map(x=>{const a=document.createElement('a'),i=document.createElement('img');a.href=x.url;a.target='_blank';a.rel='noopener';i.src=x.url;i.loading='lazy';i.style.cssText='width:31%;aspect-ratio:1;object-fit:cover;margin:1%;border-radius:8px';a.append(i);return a;}));
+}
+$('files').onchange=async()=>{
+  const say=t=>$('photoMsg').textContent=t, files=[...$('files').files];
+  $('files').disabled=true; let ok=0;
+  try{
+    for(const f of files){
+      say('上传中 '+(ok+1)+' / '+files.length+'…');
+      const bmp=await createImageBitmap(f), r=Math.min(1,1600/Math.max(bmp.width,bmp.height));
+      const c=document.createElement('canvas');c.width=bmp.width*r;c.height=bmp.height*r;
+      c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);  // 重新编码，去掉拍摄地点等信息
+      await api('/functions/v1/party-photo',{event:EVENT,token,image:c.toDataURL('image/jpeg',0.82).split(',')[1]});
+      ok++;
+    }
+    say('✓ 已上传 '+ok+' 张');
+  }catch(e){
+    const m=String(e.message);
+    say('已上传 '+ok+' 张。'+(m.includes('not_registered')?'请先报名再上传。':m.includes('limit')?'已达到张数上限。':'其余上传失败，请重试。'));
+  }
+  $('files').disabled=false; $('files').value=''; showPhotos().catch(console.error);
+};
 async function load(fill){
   const ev=await rpc('party_info',{p_event:EVENT});
   if(!ev){$('info').textContent='找不到这个活动，请检查链接。';return;}
@@ -183,8 +212,9 @@ async function load(fill){
   $('info').style.whiteSpace='pre-line';
   $('form').hidden=!ev.open; if(!ev.open) setMsg('报名已截止。');
   $('public').hidden=$('listCard').hidden=!ev.list;
-  if(ev.list) $('list').replaceChildren(...ev.list.map(r=>Object.assign(document.createElement('div'),{textContent:r.name+'（'+r.grade+'）'+r.guests+' 人'+(r.status==='maybe'?'，可能':'')})));
+  if(ev.list) $('list').replaceChildren(...ev.list.map(r=>Object.assign(document.createElement('div'),{textContent:r.guests>1?r.name+' 一家（'+r.grade+'，'+r.guests+' 人）：'+[r.name,...(r.others||[])].join('、'):r.name+'（'+r.grade+'）1 人'})));
   showPay().catch(console.error);
+  showPhotos().catch(console.error);
   if(!fill) return;
   const me=await rpc('party_mine',{p_event:EVENT,p_token:token});
   if(!me) return;
