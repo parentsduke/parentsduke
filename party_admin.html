@@ -171,6 +171,16 @@ async function pick(){
       m.onclick=async()=>{if(!confirm(r.name+'：已缴金额记为 $'+d+'？'))return;try{await rpc('party_admin_paid',{p_event:e.id,p_token:r.token,p_amount:d});await pick();}catch(x){fail(x);}};
       tr.insertCell().append(m);
     }
+    if(paid>0){
+      const u=document.createElement('button');u.textContent='撤销缴费';u.style.color='#b3261e';
+      u.onclick=async()=>{
+        if(!confirm('要撤销 '+r.name+'（'+r.token.slice(0,6).toUpperCase()+'）的缴费记录 $'+paid+' 吗？'))return;
+        if(!confirm('请再次确认：撤销后已缴金额变为 $0。'))return;
+        if((prompt('最后一步：请用简体中文输入“撤销”两个字（繁体或英文无效）')||'').trim()!=='撤销'){setMsg('没有撤销。');return;}
+        try{await rpc('party_admin_paid',{p_event:e.id,p_token:r.token,p_amount:0});await pick();setMsg('已撤销 '+r.name+' 的缴费记录。','ok');}catch(x){fail(x);}
+      };
+      tr.insertCell().append(u);
+    }
   });
 }
 // 收款码：选图后缩小，直接存进活动数据
