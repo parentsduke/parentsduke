@@ -156,7 +156,7 @@ async function pick(){
   $('share').hidden=!e; $('share').textContent='复制报名链接';
   list=e?await rpc('party_admin_list',{p_event:e.id}):[];
   const sum=s=>list.filter(r=>r.status===s).reduce((a,r)=>a+r.guests,0);
-  $('stats').textContent='来：'+sum('yes')+' 人；可能：'+sum('maybe')+' 人；已取消：'+list.filter(r=>r.status==='cancelled').length+' 户';
+  $('stats').textContent='来：'+sum('yes')+' 人；已取消：'+list.filter(r=>r.status==='cancelled').length+' 户';
   const due=r=>r.status==='yes'?Number(e?.fee||0)*r.guests:0;
   rows=[['姓名','状态','届次','人数','同行人','备注','更新时间','备注码','应缴','已缴'],...list.map(r=>[r.name+(list.filter(x=>x.name===r.name).length>1?'（同名）':''),LABEL[r.status],r.grade,r.guests,r.others.join('、'),r.note,new Date(r.updated_at).toLocaleString('zh-CN'),r.token.slice(0,6).toUpperCase(),due(r),r.paid])];
   $('table').replaceChildren();
