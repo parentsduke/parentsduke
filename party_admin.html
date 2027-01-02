@@ -109,7 +109,7 @@ table{width:100%;border-collapse:collapse;font-size:14px;} th,td{padding:8px 10p
 <div id="checkList" style="max-height:360px;overflow-y:auto"></div></div>
 <form class="card" id="ev">
 <div class="field"><label>标题</label><input id="title" required maxlength="100"></div>
-<div class="field"><label>时间</label><input id="starts" maxlength="100"></div>
+<div class="field"><label>时间</label><input type="datetime-local" id="starts"><p class="foot" id="startsOld"></p></div>
 <div class="field"><label>地点</label><input id="place" maxlength="200"></div>
 <div class="field"><label>报名截止（按本设备时区）</label><input type="datetime-local" id="closes" required></div>
 <div class="field"><label>人数上限（留空为不限）</label><input type="number" id="capacity" min="1"></div>
@@ -204,7 +204,11 @@ async function pick(){
   const e=events.find(x=>x.id===$('sel').value);
   shown=e?e.version:null;
   $('ev').reset();
-  if(e){['title','starts','place','capacity'].forEach(k=>$(k).value=e[k]??'');$('closes').value=local(e.closes_at);$('show').checked=e.show_list;$('fee').value=e.fee;METHODS.forEach(k=>{$(k+'_text').value=e.pay?.[k]?.text||'';$(k+'_qr').value=e.pay?.[k]?.qr||'';});}
+  if(e){['title','place','capacity'].forEach(k=>$(k).value=e[k]??'');$('closes').value=local(e.closes_at);$('show').checked=e.show_list;$('fee').value=e.fee;METHODS.forEach(k=>{$(k+'_text').value=e.pay?.[k]?.text||'';$(k+'_qr').value=e.pay?.[k]?.qr||'';});}
+  const old=e?.starts||'', picked=/^\d{4}-\d\d-\d\d \d\d:\d\d$/.test(old);
+  $('starts').value=picked?old.replace(' ','T'):'';
+  $('starts').dataset.old=picked?'':old;
+  $('startsOld').textContent=!picked&&old?'现在显示：'+old+'（不选新时间就保留）':'';
   METHODS.forEach(preview);
   showPhotos(e?.id).catch(fail);
   $('checkQ').value='';$('checkMsg').textContent='';loadCheck().catch(fail);
@@ -269,12 +273,13 @@ $('login').onsubmit=async ev=>{
     await loadEvents();$('login').hidden=true;$('panel').hidden=false;setMsg('');
   }catch(e){if(!jwt)setMsg('登录失败，请检查邮箱和密码。','err');else fail(e);}
 };
+['starts','closes'].forEach(k=>$(k).onclick=()=>{try{$(k).showPicker();}catch(e){}});
 $('sel').onchange=()=>pick().catch(fail);
 $('ev').onsubmit=async ev=>{
   ev.preventDefault();
   const id=$('sel').value||'p'+Date.now().toString(36);
   try{
-    await rpc('party_admin_save_v2',{p_id:id,p_version:$('sel').value?shown:null,p_title:$('title').value.trim(),p_starts:$('starts').value.trim(),p_place:$('place').value.trim(),p_closes:new Date($('closes').value).toISOString(),p_capacity:Number($('capacity').value)||null,p_show:$('show').checked,p_fee:Number($('fee').value)||0,p_pay:Object.fromEntries(METHODS.map(k=>[k,{text:$(k+'_text').value.trim(),qr:$(k+'_qr').value.trim()}]))});
+    await rpc('party_admin_save_v2',{p_id:id,p_version:$('sel').value?shown:null,p_title:$('title').value.trim(),p_starts:$('starts').value.replace('T',' ')||$('starts').dataset.old||'',p_place:$('place').value.trim(),p_closes:new Date($('closes').value).toISOString(),p_capacity:Number($('capacity').value)||null,p_show:$('show').checked,p_fee:Number($('fee').value)||0,p_pay:Object.fromEntries(METHODS.map(k=>[k,{text:$(k+'_text').value.trim(),qr:$(k+'_qr').value.trim()}]))});
     await loadEvents(id);setMsg('✓ 已保存','ok');
   }catch(e){fail(e);}
 };
