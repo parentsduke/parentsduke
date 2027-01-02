@@ -113,7 +113,10 @@ table{width:100%;border-collapse:collapse;font-size:14px;} th,td{padding:8px 10p
 <button class="btn ghost" type="button" id="checkReload">刷新签到情况</button>
 <div class="msg" id="checkMsg" role="status"></div>
 <div id="checkList" style="max-height:360px;overflow-y:auto"></div></div>
+<style>#ev.folded>:not(.keep){display:none!important}#ev:not(.folded)>.only{display:none}</style>
 <form class="card" id="ev">
+<p class="keep only"><b>✓ 已保存</b></p>
+<button class="btn ghost keep only" type="button" id="unfold">编辑活动内容</button>
 <div class="field"><label>标题</label><input id="title" required maxlength="100"></div>
 <div class="field"><label>时间</label><input type="datetime-local" id="starts"><p class="foot" id="startsOld"></p></div>
 <div class="field"><label>地点</label><input id="place" maxlength="200"></div>
@@ -126,7 +129,7 @@ table{width:100%;border-collapse:collapse;font-size:14px;} th,td{padding:8px 10p
 <div class="field"><label>PayPal 账号或说明（留空则不显示）</label><input id="paypal_text" maxlength="200"><input id="paypal_qr" placeholder="收款码图片网址 https://（选填）"></div>
 <label><input type="checkbox" id="show"> 在报名页公开名单</label>
 <button class="btn">保存活动</button>
-<button class="btn ghost" type="button" id="share">复制报名链接</button>
+<button class="btn ghost keep" type="button" id="share">复制报名链接</button>
 </form>
 <div class="notice" id="stats"></div>
 <button class="btn ghost" id="export" type="button">导出 CSV</button>
@@ -271,11 +274,13 @@ function drawCheck(){
 }
 $('checkQ').oninput=drawCheck;
 $('checkReload').onclick=()=>loadCheck().catch(fail);
+let foldedId=null;
 async function pick(){
   events=await rpc('party_admin_events',{});
   const e=events.find(x=>x.id===$('sel').value);
   shown=e?e.version:null;
   $('ev').reset();
+  $('ev').classList.toggle('folded',!!e&&e.id===foldedId);
   if(e){['title','place','capacity'].forEach(k=>$(k).value=e[k]??'');$('closes').value=local(e.closes_at);$('show').checked=e.show_list;$('fee').value=e.fee;METHODS.forEach(k=>{$(k+'_text').value=e.pay?.[k]?.text||'';$(k+'_qr').value=e.pay?.[k]?.qr||'';});}
   const old=e?.starts||'', picked=/^\d{4}-\d\d-\d\d \d\d:\d\d$/.test(old);
   $('starts').value=picked?old.replace(' ','T'):'';
@@ -301,6 +306,9 @@ async function pick(){
     b.onclick=async()=>{if(!sureDelete(' '+list[i-1].name+' 的报名'))return;try{await rpc('party_admin_delete',{p_event:e.id,p_token:list[i-1].token});await pick();}catch(x){fail(x);}};
     tr.insertCell().append(b);
     const r=list[i-1], d=due(r), paid=Number(r.paid);
+    const c=document.createElement('button');c.textContent='复制专属链接';
+    c.onclick=()=>copy(new URL('party_signup.html?e='+encodeURIComponent(e.id)+'#k='+String(r.token).replace(/-/g,''),location.href).href,c);
+    tr.insertCell().append(c);
     if(d!==paid){
       const m=document.createElement('button');
       m.textContent=d>paid?'标记已缴':d?'记录已退差额':'记录已退款';
@@ -348,14 +356,17 @@ $('login').onsubmit=async ev=>{
   }catch(e){if(!jwt)setMsg('登录失败，请检查邮箱和密码。','err');else fail(e);}
 };
 ['starts','closes'].forEach(k=>$(k).onclick=()=>{try{$(k).showPicker();}catch(e){}});
-$('sel').onchange=()=>pick().catch(fail);
+$('sel').onchange=()=>{foldedId=null;pick().catch(fail);};
+$('unfold').onclick=()=>{foldedId=null;$('ev').classList.remove('folded');};
 $('ev').onsubmit=async ev=>{
   ev.preventDefault();
   const id=$('sel').value||'p'+Date.now().toString(36);
   try{
     await rpc('party_admin_save_v2',{p_id:id,p_version:$('sel').value?shown:null,p_title:$('title').value.trim(),p_starts:$('starts').value.replace('T',' ')||$('starts').dataset.old||'',p_place:$('place').value.trim(),p_closes:new Date($('closes').value).toISOString(),p_capacity:Number($('capacity').value)||null,p_show:$('show').checked,p_fee:Number($('fee').value)||0,p_pay:Object.fromEntries(METHODS.map(k=>[k,{text:$(k+'_text').value.trim(),qr:$(k+'_qr').value.trim()}]))});
     if(id!==$('sel').value) notify('新建活动：'+$('title').value.trim());
+    foldedId=id;
     await loadEvents(id);setMsg('✓ 已保存','ok');
+    $('ev').scrollIntoView({block:'center'});
   }catch(e){fail(e);}
 };
 $('share').onclick=()=>copy(new URL('party_signup.html?e='+encodeURIComponent($('sel').value),location.href).href,$('share'));
