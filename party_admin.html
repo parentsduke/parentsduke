@@ -158,12 +158,18 @@ async function loadEvents(id){
   $('sel').value=id??(events[0]?.id||'');
   await pick();
 }
+function sureDelete(what){
+  if(!confirm('确认删除'+what+'吗？')) return false;
+  if(!confirm('请再次确认：删除后无法恢复。')) return false;
+  if((prompt('最后一步：请用简体中文输入“删除”两个字')||'').trim()!=='删除'){setMsg('没有删除。');return false;}
+  return true;
+}
 async function showPhotos(id){
   const p=id?await rpc('party_photo_list',{p_event:id}):[];
   $('photos').replaceChildren(...p.map(x=>{
     const d=document.createElement('div'),i=document.createElement('img'),b=document.createElement('button');
     d.style.cssText='display:inline-block;margin:6px;text-align:center';i.src=x.url;i.loading='lazy';i.style.cssText='display:block;width:100px;height:100px;object-fit:cover';b.textContent='删除';
-    b.onclick=async()=>{if(!confirm('确认删除这张照片？'))return;try{await api('/functions/v1/party-photo',{action:'delete',id:x.id});await showPhotos(id);}catch(e){fail(e);}};
+    b.onclick=async()=>{if(!sureDelete('这张照片'))return;try{await api('/functions/v1/party-photo',{action:'delete',id:x.id});await showPhotos(id);}catch(e){fail(e);}};
     d.append(i,b);return d;
   }));
 }
@@ -254,7 +260,7 @@ async function pick(){
     cells.forEach(v=>tr.insertCell().textContent=v);
     if(!i) return;
     const b=document.createElement('button');b.textContent='删除';
-    b.onclick=async()=>{if(!confirm('确认删除这条报名？'))return;try{await rpc('party_admin_delete',{p_event:e.id,p_token:list[i-1].token});await pick();}catch(x){fail(x);}};
+    b.onclick=async()=>{if(!sureDelete(' '+list[i-1].name+' 的报名'))return;try{await rpc('party_admin_delete',{p_event:e.id,p_token:list[i-1].token});await pick();}catch(x){fail(x);}};
     tr.insertCell().append(b);
     const r=list[i-1], d=due(r), paid=Number(r.paid);
     if(d!==paid){
