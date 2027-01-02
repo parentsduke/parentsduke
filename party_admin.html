@@ -101,6 +101,11 @@ table{width:100%;border-collapse:collapse;font-size:14px;} th,td{padding:8px 10p
 <div class="msg" id="msg" role="status"></div>
 <section id="panel" hidden>
 <div class="field"><label>活动</label><select id="sel"></select></div>
+<form class="card" id="orgCard" hidden><b>组织者名单</b><div id="orgs"></div>
+<div class="field"><label for="orgGrade">届次</label><select id="orgGrade" required><option value="">请选择…</option><option value="2030">Class of 2030</option><option value="2029">Class of 2029</option><option value="2028">Class of 2028</option><option value="2027">Class of 2027</option><option>往届</option><option>研究生</option><option>其他</option></select></div>
+<div class="field"><label for="orgWechat">微信昵称</label><input id="orgWechat" maxlength="60" required></div>
+<div class="field"><label for="orgName">姓名（选填）</label><input id="orgName" maxlength="50"></div>
+<button class="btn">添加组织者</button></form>
 <div class="card" id="claimCard" hidden><b id="claimTitle">待确认付款</b><div id="claims"></div></div>
 <div class="card" id="checkCard" style="margin-bottom:16px"><b>现场签到</b>
 <div class="notice" id="checkStats"></div>
@@ -147,6 +152,13 @@ async function api(path,body){
 const rpc=(f,b)=>api('/rest/v1/rpc/'+f,b);
 async function copy(text,btn){try{await navigator.clipboard.writeText(text);btn.textContent='已复制';}catch(e){prompt('请长按复制：',text);}}
 
+// 使用通知：由 party-notify 函数经 Brevo 发给总管理员；发送失败不影响操作
+const notify=what=>api('/functions/v1/party-notify',{what}).catch(console.error);
+function notifyLogin(){
+  const key='party_notified_'+$('email').value.trim(), today=new Date().toDateString();
+  try{if(localStorage.getItem(key)===today)return;}catch(e){}
+  notify('管理员登录').then(r=>{if(r?.ok)try{localStorage.setItem(key,today);}catch(e){}});
+}
 const METHODS=['wechat','zelle','venmo','paypal'];
 let shown=null, events=[], list=[], rows=[];
 const LABEL={yes:'来',maybe:'可能',cancelled:'已取消'};
@@ -202,6 +214,31 @@ async function loadClaims(){
     return d;
   }));
 }
+async function loadOrgs(){
+  const id=$('sel').value;
+  $('orgCard').hidden=true;
+  if(!id) return;
+  const os=await rpc('party_admin_orgs',{p_event:id});
+  if(id!==$('sel').value) return;
+  $('orgCard').hidden=false;
+  $('orgs').replaceChildren(...os.map(o=>{
+    const d=document.createElement('div'),t=document.createElement('span'),b=document.createElement('button');
+    d.style.cssText='display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)';
+    t.textContent=(/^\d/.test(o.grade)?'Class of '+o.grade:o.grade)+' · '+o.wechat+(o.name?'（'+o.name+'）':'');
+    b.type='button';b.textContent='删除';
+    b.onclick=async()=>{if(!sureDelete('组织者 '+o.wechat))return;try{await rpc('party_admin_org_delete',{p_id:o.id});await loadOrgs();}catch(x){fail(x);}};
+    d.append(t,b);return d;
+  }));
+}
+$('orgCard').onsubmit=async ev=>{
+  ev.preventDefault();
+  const wechat=$('orgWechat').value.trim();
+  if(!wechat) return setMsg('请填写微信昵称','err');
+  try{
+    await rpc('party_admin_org_add',{p_event:$('sel').value,p_grade:$('orgGrade').value,p_wechat:wechat,p_name:$('orgName').value.trim()});
+    $('orgCard').reset();await loadOrgs();setMsg('✓ 已添加组织者','ok');
+  }catch(x){fail(x);}
+};
 async function loadCheck(){
   const id=$('sel').value, e=events.find(x=>x.id===id);
   $('checkCard').hidden=!id;
@@ -248,6 +285,7 @@ async function pick(){
   showPhotos(e?.id).catch(fail);
   $('checkQ').value='';$('checkMsg').textContent='';loadCheck().catch(fail);
   loadClaims().catch(fail);
+  loadOrgs().catch(fail);
   $('share').hidden=!e; $('share').textContent='复制报名链接';
   list=e?await rpc('party_admin_list',{p_event:e.id}):[];
   const sum=s=>list.filter(r=>r.status===s).reduce((a,r)=>a+r.guests,0);
@@ -306,7 +344,7 @@ $('login').onsubmit=async ev=>{
   ev.preventDefault();setMsg('登录中…');jwt='';
   try{
     jwt=(await api('/auth/v1/token?grant_type=password',{email:$('email').value.trim(),password:$('pass').value})).access_token;
-    await loadEvents();$('login').hidden=true;$('panel').hidden=false;setMsg('');
+    await loadEvents();notifyLogin();$('login').hidden=true;$('panel').hidden=false;setMsg('');
   }catch(e){if(!jwt)setMsg('登录失败，请检查邮箱和密码。','err');else fail(e);}
 };
 ['starts','closes'].forEach(k=>$(k).onclick=()=>{try{$(k).showPicker();}catch(e){}});
@@ -316,6 +354,7 @@ $('ev').onsubmit=async ev=>{
   const id=$('sel').value||'p'+Date.now().toString(36);
   try{
     await rpc('party_admin_save_v2',{p_id:id,p_version:$('sel').value?shown:null,p_title:$('title').value.trim(),p_starts:$('starts').value.replace('T',' ')||$('starts').dataset.old||'',p_place:$('place').value.trim(),p_closes:new Date($('closes').value).toISOString(),p_capacity:Number($('capacity').value)||null,p_show:$('show').checked,p_fee:Number($('fee').value)||0,p_pay:Object.fromEntries(METHODS.map(k=>[k,{text:$(k+'_text').value.trim(),qr:$(k+'_qr').value.trim()}]))});
+    if(id!==$('sel').value) notify('新建活动：'+$('title').value.trim());
     await loadEvents(id);setMsg('✓ 已保存','ok');
   }catch(e){fail(e);}
 };
