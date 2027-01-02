@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>扯谈Duke群 · 聚会管理</title>
+<style>
+:root{color-scheme:light dark;--bg:#f6f8fb;--card:#fff;--ink:#0a1a3a;--blue:#00539b;--gold:#b58b4c}
+@media(prefers-color-scheme:dark){:root{--bg:#0e1420;--card:#192233;--ink:#e8edf6}}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"PingFang SC","Microsoft YaHei",sans-serif;line-height:1.7;text-align:center}
+header{background:var(--blue);color:#fff;padding:14px;font-weight:700}
+main{max-width:440px;margin:24px auto;padding:0 16px}
+.card{background:var(--card);border-radius:14px;padding:22px;border-top:4px solid var(--gold)}
+.sum{font-size:44px;font-weight:700;color:var(--gold)}
+a.btn,button{display:block;box-sizing:border-box;width:100%;margin-top:12px;padding:13px;border-radius:10px;border:1px solid var(--blue);font:inherit;font-weight:600;text-decoration:none;cursor:pointer}
+a.main{background:var(--blue);color:#fff}
+a.sub{background:#fff;color:var(--blue)}
+button{background:transparent;color:inherit}
+</style></head><body>
+<header>扯谈Duke群</header>
+<main><div class="card">
+<h2>聚会管理程序</h2>
+<p>使用本程序，请向扯谈Duke群捐赠</p>
+<div class="sum">$20</div>
+<p>捐款用于家长群活动<br>捐赠自愿</p>
+<p><b>请与扯谈Duke群管理者联系</b></p>
+<a class="btn main" id="go" href="party_admin.html">进入管理页</a>
+<p id="count" role="status"></p>
+<button type="button" id="stop">暂停自动跳转</button>
+</div></main>
+<script>
+const url='party_admin.html'+location.search+location.hash;
+const $=id=>document.getElementById(id);
+$('go').href=url;
+let left=15, timer;
+const show=()=>$('count').textContent=left+' 秒后自动进入管理页';
+function stop(){clearInterval(timer);$('count').textContent='已暂停，请点“进入管理页”继续。';$('stop').hidden=true;}
+$('stop').onclick=stop;
+show();
+timer=setInterval(()=>{if(--left<=0){clearInterval(timer);location.href=url;}else show();},1000);
+</script></body></html>
