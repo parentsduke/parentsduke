@@ -104,7 +104,7 @@ table{width:100%;border-collapse:collapse;font-size:14px;} th,td{padding:8px 10p
 <form class="card" id="orgCard" hidden><b>组织者名单</b><div id="orgs"></div>
 <div class="field"><label for="orgGrade">届次</label><select id="orgGrade" required><option value="">请选择…</option><option value="2030">Class of 2030</option><option value="2029">Class of 2029</option><option value="2028">Class of 2028</option><option value="2027">Class of 2027</option><option>往届</option><option>研究生</option><option>其他</option></select></div>
 <div class="field"><label for="orgWechat">微信昵称</label><input id="orgWechat" maxlength="60" required></div>
-<div class="field"><label for="orgName">姓名（选填）</label><input id="orgName" maxlength="50"></div>
+<div class="field"><label for="orgName">姓名（必填）</label><input id="orgName" maxlength="50" required></div>
 <button class="btn">添加组织者</button></form>
 <div class="card" id="claimCard" hidden><b id="claimTitle">待确认付款</b><div id="claims"></div></div>
 <div class="card" id="checkCard" style="margin-bottom:16px"><b>现场签到</b>
@@ -233,7 +233,7 @@ async function loadOrgs(){
 $('orgCard').onsubmit=async ev=>{
   ev.preventDefault();
   const wechat=$('orgWechat').value.trim();
-  if(!wechat) return setMsg('请填写微信昵称','err');
+  if(!wechat||!$('orgName').value.trim()) return setMsg('请填写微信昵称和姓名','err');
   try{
     await rpc('party_admin_org_add',{p_event:$('sel').value,p_grade:$('orgGrade').value,p_wechat:wechat,p_name:$('orgName').value.trim()});
     $('orgCard').reset();await loadOrgs();setMsg('✓ 已添加组织者','ok');
