@@ -101,6 +101,12 @@ table{width:100%;border-collapse:collapse;font-size:14px;} th,td{padding:8px 10p
 <div class="msg" id="msg" role="status"></div>
 <section id="panel" hidden>
 <div class="field"><label>活动</label><select id="sel"></select></div>
+<div class="card" id="checkCard" style="margin-bottom:16px"><b>现场签到</b>
+<div class="notice" id="checkStats"></div>
+<input type="search" id="checkQ" placeholder="输入编号或姓名">
+<button class="btn ghost" type="button" id="checkReload">刷新签到情况</button>
+<div class="msg" id="checkMsg" role="status"></div>
+<div id="checkList" style="max-height:360px;overflow-y:auto"></div></div>
 <form class="card" id="ev">
 <div class="field"><label>标题</label><input id="title" required maxlength="100"></div>
 <div class="field"><label>时间</label><input id="starts" maxlength="100"></div>
@@ -156,6 +162,39 @@ async function showPhotos(id){
     d.append(i,b);return d;
   }));
 }
+let people=[];
+async function loadCheck(){
+  const id=$('sel').value, e=events.find(x=>x.id===id);
+  $('checkCard').hidden=!id;
+  const rs=id?await rpc('party_admin_list',{p_event:id}):[];
+  if(id!==$('sel').value) return;
+  people=rs.filter(r=>r.status!=='cancelled').flatMap(r=>[r.name,...r.others].map((n,i)=>({
+    no:r.nos?.[i], name:n, family:r.name, on:(r.arrived||[]).includes(r.nos?.[i]),
+    owe:Number(e?.fee||0)*r.guests>Number(r.paid)}))).sort((a,b)=>a.no-b.no);
+  drawCheck();
+}
+function drawCheck(){
+  const q=$('checkQ').value.trim().replace(/^#/,'').toLowerCase();
+  const shown=/^\d+$/.test(q)?people.filter(p=>String(p.no)===q):people.filter(p=>(p.name+' '+p.family).toLowerCase().includes(q));
+  const n=people.filter(p=>p.on).length;
+  $('checkStats').textContent='已到 '+n+' / '+people.length+' 人';
+  $('checkList').replaceChildren(...shown.map(p=>{
+    const d=document.createElement('div'),t=document.createElement('span'),b=document.createElement('button');
+    d.style.cssText='display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)';
+    t.textContent='#'+(p.no??'?')+' '+p.name+(p.name!==p.family?'（'+p.family+' 家）':'')+(p.owe?' · 未缴清':'');
+    b.type='button';b.textContent=p.on?'✓ 已到（撤销）':'签到';
+    b.style.cssText='flex:none;padding:8px 14px;border-radius:8px;border:1px solid var(--line);cursor:pointer;'+(p.on?'background:#e3f4ea;color:#1d7a46':'background:var(--duke-blue);color:#fff');
+    b.onclick=async()=>{
+      if(p.on&&!confirm('撤销 '+p.name+' 的签到？'))return;
+      b.disabled=true;
+      try{await rpc('party_admin_checkin',{p_event:$('sel').value,p_no:p.no,p_on:!p.on});$('checkMsg').textContent=(p.on?'已撤销 ':'✓ 已签到 ')+'#'+p.no+' '+p.name;await loadCheck();}
+      catch(x){$('checkMsg').textContent='没有保存，请点刷新后重试。';b.disabled=false;}
+    };
+    d.append(t,b);return d;
+  }));
+}
+$('checkQ').oninput=drawCheck;
+$('checkReload').onclick=()=>loadCheck().catch(fail);
 async function pick(){
   events=await rpc('party_admin_events',{});
   const e=events.find(x=>x.id===$('sel').value);
@@ -164,6 +203,7 @@ async function pick(){
   if(e){['title','starts','place','capacity'].forEach(k=>$(k).value=e[k]??'');$('closes').value=local(e.closes_at);$('show').checked=e.show_list;$('fee').value=e.fee;METHODS.forEach(k=>{$(k+'_text').value=e.pay?.[k]?.text||'';$(k+'_qr').value=e.pay?.[k]?.qr||'';});}
   METHODS.forEach(preview);
   showPhotos(e?.id).catch(fail);
+  $('checkQ').value='';$('checkMsg').textContent='';loadCheck().catch(fail);
   $('share').hidden=!e; $('share').textContent='复制报名链接';
   list=e?await rpc('party_admin_list',{p_event:e.id}):[];
   const sum=s=>list.filter(r=>r.status===s).reduce((a,r)=>a+r.guests,0);
