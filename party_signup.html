@@ -111,6 +111,11 @@ table{width:100%;border-collapse:collapse;font-size:14px;} th,td{padding:8px 10p
 <button class="btn" id="submit">提交报名</button>
 </form>
 <div class="msg" id="msg" role="status"></div>
+<form class="card" id="findCard" hidden><b>已经报过名？查询我的报名</b>
+<div class="field"><label for="findName">报名时填的姓名</label><input id="findName" maxlength="50" required></div>
+<div class="field"><label for="findWechat">微信群昵称</label><input id="findWechat" maxlength="60" required></div>
+<button class="btn">查询</button>
+<div id="found" role="status"></div></form>
 <div class="card" id="mine" hidden>
 <b id="nos" style="display:block;white-space:pre-line"></b>
 <p>换手机修改或取消时用下面的链接，请勿转发到群里。</p>
@@ -156,6 +161,7 @@ function renderTags(v=tags()){
 $('guests').onchange=()=>renderTags();
 function showMine(on){
   $('mine').hidden=!on;
+  $('findCard').hidden=on;
   $('link').value=location.origin+location.pathname+'?e='+encodeURIComponent(EVENT)+'#k='+token;
   $('submit').textContent=on?'保存修改':'提交报名';
   $('copy').textContent='复制链接';
@@ -226,6 +232,7 @@ async function load(fill){
   $('info').textContent=['时间：'+(ev.starts||'待定'),'地点：'+(ev.place||'待定'),'报名截止：'+new Date(ev.closes_at).toLocaleString('zh-CN'),Number(ev.fee)>0?'费用：每人 $'+Number(ev.fee).toFixed(2):'',ev.capacity?'剩余名额：'+ev.remaining+' / '+ev.capacity:''].filter(Boolean).join('\n');
   $('info').style.whiteSpace='pre-line';
   $('form').hidden=!ev.open; if(!ev.open) setMsg('报名已截止。');
+  $('findCard').hidden=!$('mine').hidden;
   $('public').hidden=$('listCard').hidden=!ev.list;
   if(ev.list) $('list').replaceChildren(...ev.list.map(r=>Object.assign(document.createElement('div'),{textContent:(r.nos?.length?'#'+r.nos.join(' #')+' ':'')+(r.guests>1?r.name+' 一家（'+r.grade+'，'+r.guests+' 人）：'+[r.name,...(r.others||[])].join('、'):r.name+'（'+r.grade+'）1 人')})));
   showPay().catch(console.error);
@@ -256,6 +263,31 @@ $('form').onsubmit=async e=>{
     setMsg(m.includes('full')?'名额不够了，请减少人数。':m.includes('closed')?'报名已截止。':'提交失败，请稍后重试。','err');
   }finally{$('submit').disabled=false;}
 };
+async function find(){
+  const q={p_event:EVENT,p_name:$('findName').value.trim(),p_wechat:$('findWechat').value.trim()};
+  const box=$('found'); box.textContent='查询中…';
+  try{
+    const [r,ev]=await Promise.all([rpc('party_lookup',q),rpc('party_info',{p_event:EVENT})]);
+    box.replaceChildren();
+    const add=(tag,text)=>{const el=document.createElement(tag);el.textContent=text;box.append(el);return el;};
+    if(!r) return void add('p','没有找到。请检查姓名和昵称是否与报名时一致。');
+    const due=Number(r.due), paid=Number(r.paid);
+    const names=[r.name,...(r.others||[])].map((n,i)=>(r.nos?.[i]?'#'+r.nos[i]+' ':'')+n).join('\n');
+    add('p',(r.status==='cancelled'?'已取消报名\n':'已报名\n')+'届次：'+r.grade+'\n人数：'+r.guests+'\n'+names+'\n应缴 $'+due.toFixed(2)+'，已确认 $'+paid.toFixed(2)).style.whiteSpace='pre-line';
+    if(due<=paid){if(due) add('p','✓ 管理员已确认，费用已缴清。');return;}
+    add('p','付款备注请写：'+r.code);
+    Object.entries(NAMES).forEach(([k,label])=>{
+      const m=ev.pay?.[k]; if(!m||(!m.text&&!m.qr)) return;
+      add('h3',label); if(m.text) add('p',m.text).style.whiteSpace='pre-wrap';
+      if(m.qr&&/^(https:\/\/|data:image\/)/.test(m.qr)){const i=add('img','');i.src=m.qr;i.alt=label+'收款码';i.style.maxWidth='220px';}
+    });
+    if(r.claim==='pending') add('p','✓ 已提交“已付款”，等待管理员确认。');
+    if(r.claim==='rejected') add('p','上次提交未通过确认，请确认付款后再点一次。');
+    const b=add('button',r.claim==='pending'?'重新提交“我已付款”':'我已付款');b.type='button';b.className='btn';
+    b.onclick=async()=>{b.disabled=true;try{await rpc('party_lookup_paid',q);await find();}catch(e){b.disabled=false;b.textContent='提交失败，请再点一次';}};
+  }catch(e){box.textContent='查询失败，请稍后重试。';}
+}
+$('findCard').onsubmit=e=>{e.preventDefault();find();};
 $('copy').onclick=()=>copy($('link').value,$('copy'));
 $('cancel').onclick=async()=>{
   const b=$('cancel');
