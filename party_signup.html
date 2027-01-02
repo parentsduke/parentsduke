@@ -94,6 +94,10 @@ input:not([type=radio]):not([type=checkbox]){width:100%;border:1px solid var(--l
 #nametags input{margin-bottom:8px;} .btn.ghost{margin-top:10px;} .card{margin-bottom:16px;}
 .wrap{overflow-x:auto;background:#fff;border:1px solid var(--line);border-radius:10px;}
 table{width:100%;border-collapse:collapse;font-size:14px;} th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap;}
+</style><style>
+.backbtn{display:block;width:fit-content;margin:0 auto 16px;padding:11px 22px;border-radius:999px;background:linear-gradient(135deg,#00539b,#012169);color:#fff;font-weight:600;text-decoration:none;border:1px solid #b58b4c;box-shadow:0 4px 12px rgba(1,33,105,.25);transition:transform .15s,box-shadow .15s}
+.backbtn:hover,.backbtn:focus-visible{transform:translateY(-2px);box-shadow:0 7px 18px rgba(1,33,105,.32)}
+.backbtn:active{transform:translateY(0)}
 </style></head><body>
 <header class="bar"><div class="bar-in"><span class="dot"></span>扯谈Duke群<span class="bar-tag"><a href="https://dukeparents.org" target="_blank" rel="noopener">dukeparents.org</a></span></div></header>
 <main>
@@ -252,7 +256,7 @@ function showNos(me){$('nos').textContent=me&&me.nos?.length?'参加编号\n'+[m
 document.addEventListener('submit',e=>{
   if(e.target===$('form')&&!confirm('请确认报名的活动：\n'+$('title').textContent+'\n\n确定提交吗？')){e.preventDefault();e.stopImmediatePropagation();}
 },true);
-if(EVENT){const back=document.createElement('a');back.href=location.pathname;back.textContent='选错了？返回活动列表';back.style.cssText='display:inline-block;margin-bottom:12px';$('info').after(back);}
+if(EVENT){const back=document.createElement('a');back.href=location.pathname;back.textContent='选错了？返回活动列表';back.className='backbtn';$('info').after(back);}
 $('form').onsubmit=async e=>{
   e.preventDefault();
   const name=$('name').value.trim(), wechat=$('wechat').value.trim(), others=tags();
