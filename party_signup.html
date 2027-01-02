@@ -256,7 +256,7 @@ function showNos(me){$('nos').textContent=me&&me.nos?.length?'参加编号\n'+[m
 document.addEventListener('submit',e=>{
   if(e.target===$('form')&&!confirm('请确认报名的活动：\n'+$('title').textContent+'\n\n确定提交吗？')){e.preventDefault();e.stopImmediatePropagation();}
 },true);
-if(EVENT){const back=document.createElement('a');back.href=location.pathname;back.textContent='选错了？返回活动列表';back.className='backbtn';$('info').after(back);}
+if(EVENT){const back=document.createElement('a');back.href=location.pathname;back.textContent='选错了请返回活动列表';back.className='backbtn';$('info').after(back);}
 $('form').onsubmit=async e=>{
   e.preventDefault();
   const name=$('name').value.trim(), wechat=$('wechat').value.trim(), others=tags();
