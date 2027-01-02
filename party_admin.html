@@ -124,10 +124,14 @@ table{width:100%;border-collapse:collapse;font-size:14px;} th,td{padding:8px 10p
 </form>
 <div class="notice" id="stats"></div>
 <button class="btn ghost" id="export" type="button">导出 CSV</button>
+<div class="field" style="margin:14px 0 0"><label for="per">胸牌版式</label><select id="per">
+<option value="8">每页 8 个（3⅜ × 2⅓ 英寸）</option><option value="6">每页 6 个（4 × 3 英寸）</option></select></div>
+<button class="btn ghost" id="tagsPdf" type="button">下载胸牌 PDF</button>
 <button class="btn ghost" id="tagsCsv" type="button">导出胸牌名单（每人一行）</button>
 <div class="wrap"><table id="table"></table></div>
 <div class="card" style="margin-top:16px"><b>活动照片</b><div id="photos"></div></div>
 </section></main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script>
 const SUPABASE_URL='https://ritglkwqpwlcjwemhfqd.supabase.co', SUPABASE_ANON_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJpdGdsa3dxcHdsY2p3ZW1oZnFkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzE3MzEyMTQsImV4cCI6MjA4NzMwNzIxNH0.TqjETAEGcWTd2CbvkMnmfm6bKHLtZHjXbsy3dtPuEB8';
 const $=id=>document.getElementById(id);
@@ -275,6 +279,37 @@ $('ev').onsubmit=async ev=>{
   }catch(e){fail(e);}
 };
 $('share').onclick=()=>copy(new URL('party_signup.html?e='+encodeURIComponent($('sel').value),location.href).href,$('share'));
+// 胸牌版式（Letter 纸，单位英寸）：8 个对应 Avery 5395，6 个对应 Avery 5392
+$('tagsPdf').onclick=()=>{
+  if(!window.jspdf) return setMsg('PDF 组件没有加载成功，请刷新页面重试。','err');
+  const people=list.filter(r=>r.status!=='cancelled').flatMap(r=>[r.name,...r.others].map((n,i)=>({no:r.nos?.[i],name:n,family:r.name,size:r.guests,grade:r.grade}))).sort((a,b)=>a.no-b.no);
+  if(!people.length) return setMsg('还没有报名。','err');
+  const L={8:{w:3.375,h:7/3,left:0.6875,top:7/12,px:3.75,py:2.5},6:{w:4,h:3,left:0.25,top:1,px:4,py:3}}[$('per').value];
+  const per=Number($('per').value), D=200, W=L.w*D, H=L.h*D, k=L.h/(7/3), title=$('title').value.trim();
+  const c=document.createElement('canvas');c.width=8.5*D;c.height=11*D;
+  const x=c.getContext('2d'), pdf=new jspdf.jsPDF({unit:'in',format:'letter'});
+  // 文字居中；字号从最大值往下缩，直到放得进宽度
+  const line=(text,cx,cy,max,bold,color)=>{
+    let size=Math.round(max*k);
+    const set=()=>x.font=(bold?'bold ':'')+size+'px "PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif';
+    for(set();size>14&&x.measureText(text).width>W*0.9;size-=2) set();
+    x.fillStyle=color;x.fillText(text,cx,cy,W*0.9);
+  };
+  for(let start=0;start<people.length;start+=per){
+    x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.textAlign='center';x.textBaseline='middle';
+    people.slice(start,start+per).forEach((p,i)=>{
+      const left=(L.left+(i%2)*L.px)*D, top=(L.top+Math.floor(i/2)*L.py)*D, cx=left+W/2;
+      x.strokeStyle='#ccc';x.lineWidth=1;x.strokeRect(left,top,W,H);
+      line(title,cx,top+H*0.12,40,false,'#00539b');
+      line(p.name,cx,top+H*0.45,190,true,'#071433');
+      line([p.size>1?p.family+' 家':'',/^\d/.test(p.grade)?'Class of '+p.grade:p.grade].filter(Boolean).join(' · '),cx,top+H*0.73,48,false,'#4a5568');
+      line('#'+(p.no??''),cx,top+H*0.89,52,true,'#b78d4f');
+    });
+    if(start) pdf.addPage('letter');
+    pdf.addImage(c.toDataURL('image/jpeg',0.95),'JPEG',0,0,8.5,11);
+  }
+  pdf.save($('sel').value+'_胸牌_'+per+'.pdf');
+};
 $('tagsCsv').onclick=()=>{
   const people=list.filter(r=>r.status!=='cancelled').flatMap(r=>[r.name,...r.others].map((n,i)=>[r.nos?.[i]??'',n,r.name+' 家',r.grade])).sort((a,b)=>a[0]-b[0]);
   const q=v=>{let s=String(v);if(/^[=+\-@\t\r]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"';};
