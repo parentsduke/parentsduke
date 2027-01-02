@@ -248,6 +248,11 @@ async function load(fill){
   showMine(true); $('cancel').hidden=me.status==='cancelled';
 }
 function showNos(me){$('nos').textContent=me&&me.nos?.length?'参加编号\n'+[me.name,...me.others].map((n,i)=>'#'+me.nos[i]+' '+n).join('\n'):'';}
+// 提交前再确认一次活动
+document.addEventListener('submit',e=>{
+  if(e.target===$('form')&&!confirm('请确认报名的活动：\n'+$('title').textContent+'\n\n确定提交吗？')){e.preventDefault();e.stopImmediatePropagation();}
+},true);
+if(EVENT){const back=document.createElement('a');back.href=location.pathname;back.textContent='选错了？返回活动列表';back.style.cssText='display:inline-block;margin-bottom:12px';$('info').after(back);}
 $('form').onsubmit=async e=>{
   e.preventDefault();
   const name=$('name').value.trim(), wechat=$('wechat').value.trim(), others=tags();
@@ -298,8 +303,23 @@ $('cancel').onclick=async()=>{
 };
 $('another').onclick=()=>{token=newToken();history.replaceState(null,'',location.pathname+location.search);$('form').reset();showNos(null);renderTags([]);showMine(false);setMsg('');};
 if(!EVENT){
-  const none=()=>$('info').textContent='目前没有正在报名的活动，请使用群里发布的链接。';
-  rpc('party_current',{}).then(id=>id?location.replace(location.pathname+'?e='+encodeURIComponent(id)+location.hash):none()).catch(none);
+  const box=$('info');
+  box.textContent='加载中…';
+  rpc('party_open_events',{}).then(list=>{
+    if(!list.length){box.textContent='目前没有正在报名的活动。';return;}
+    box.textContent='请选择您要参加的活动：';
+    list.forEach(v=>{
+      const a=document.createElement('a');a.className='btn';
+      a.href=location.pathname+'?e='+encodeURIComponent(v.id);
+      a.style.cssText='display:block;margin-top:12px;text-align:center;text-decoration:none;white-space:pre-line';
+      a.textContent=[v.title,[v.starts,v.place].filter(Boolean).join(' · ')].filter(Boolean).join('\n');
+      a.onclick=e=>{
+        const info=v.title+'\n'+[v.starts,v.place].filter(Boolean).join(' · ');
+        if(!confirm('您选择的是：\n'+info+'\n\n是这个活动吗？')||!confirm('请再次确认：要进入“'+v.title+'”的报名页吗？')) e.preventDefault();
+      };
+      box.append(a);
+    });
+  }).catch(()=>box.textContent='请使用群里发布的活动报名链接。');
 }
 else load(true).catch(()=>setMsg('加载失败，请刷新重试。','err'));
 </script></body></html>
