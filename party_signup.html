@@ -252,6 +252,9 @@ $('cancel').onclick=async()=>{
   b.textContent='取消报名';
 };
 $('another').onclick=()=>{token=newToken();history.replaceState(null,'',location.pathname+location.search);$('form').reset();showNos(null);renderTags([]);showMine(false);setMsg('');};
-if(!EVENT) $('info').textContent='请使用群里发布的活动报名链接。';
+if(!EVENT){
+  const none=()=>$('info').textContent='目前没有正在报名的活动，请使用群里发布的链接。';
+  rpc('party_current',{}).then(id=>id?location.replace(location.pathname+'?e='+encodeURIComponent(id)+location.hash):none()).catch(none);
+}
 else load(true).catch(()=>setMsg('加载失败，请刷新重试。','err'));
 </script></body></html>
