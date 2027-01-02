@@ -172,7 +172,12 @@ async function showPay(){
   add('b','缴费');
   add('p','应缴 $'+due.toFixed(2)+'，已确认 $'+paid.toFixed(2)+'（到账后由管理员核对，不是即时的）');
   if(paid>due) add('p','多缴部分请联系管理员退款。');
-  if(due<=paid) return;
+  const claim=await rpc('party_my_claim',{p_event:EVENT,p_token:token}).catch(()=>null);
+  if(claim?.status==='pending') add('p','✓ 已提交“已付款” $'+Number(claim.amount).toFixed(2)+'，等待管理员确认。').className='msg ok';
+  if(claim?.status==='confirmed'&&paid>=Number(claim.amount)) add('p','✓ 管理员已确认收到您的付款 $'+Number(claim.amount).toFixed(2)+'。').className='msg ok';
+  if(claim?.status==='pending'){const r=add('button','查看管理员是否已确认');r.type='button';r.className='btn ghost';r.onclick=()=>{r.textContent='查询中…';showPay().catch(()=>r.textContent='查询失败，请再点一次');};}
+  if(claim?.status==='rejected'&&due>paid) add('p','上次提交的付款信息未通过确认，请确认付款后再点一次，或联系管理员。').className='msg err';
+  if(due<=paid){if(due) add('p','✓ 费用已缴清。');return;}
   const code=token.slice(0,6).toUpperCase();
   add('p','还需支付 $'+(due-paid).toFixed(2)+'，任选一种方式，备注请写：'+code);
   const b=add('button','复制备注码');b.type='button';b.className='btn ghost';b.onclick=()=>copy(code,b);
@@ -181,6 +186,14 @@ async function showPay(){
     add('h3',label); if(m.text) add('p',m.text).style.whiteSpace='pre-wrap';
     if(m.qr&&/^(https:\/\/|data:image\/)/.test(m.qr)){const i=add('img','');i.src=m.qr;i.alt=label+'收款码';i.style.maxWidth='220px';}
   });
+  if(claim?.status==='pending'&&Number(claim.amount).toFixed(2)===(due-paid).toFixed(2)) return;
+  const send=add('button','我已付款');send.type='button';send.className='btn';
+  const out=add('div','');out.className='msg';
+  send.onclick=async()=>{
+    send.disabled=true;
+    try{await rpc('party_claim_pay',{p_event:EVENT,p_token:token,p_method:'other',p_amount:Number((due-paid).toFixed(2)),p_ref:''});await showPay();}
+    catch(e){out.textContent='提交失败，请稍后重试。';out.className='msg err';send.disabled=false;}
+  };
 }
 async function showPhotos(){
   const p=await rpc('party_photo_list',{p_event:EVENT});

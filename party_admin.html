@@ -101,6 +101,7 @@ table{width:100%;border-collapse:collapse;font-size:14px;} th,td{padding:8px 10p
 <div class="msg" id="msg" role="status"></div>
 <section id="panel" hidden>
 <div class="field"><label>活动</label><select id="sel"></select></div>
+<div class="card" id="claimCard" hidden><b id="claimTitle">待确认付款</b><div id="claims"></div></div>
 <div class="card" id="checkCard" style="margin-bottom:16px"><b>现场签到</b>
 <div class="notice" id="checkStats"></div>
 <input type="search" id="checkQ" placeholder="输入编号或姓名">
@@ -167,6 +168,34 @@ async function showPhotos(id){
   }));
 }
 let people=[];
+async function loadClaims(){
+  const id=$('sel').value;
+  $('claimCard').hidden=true;
+  if(!id) return;
+  const cs=await rpc('party_admin_claims',{p_event:id});
+  if(id!==$('sel').value) return;
+  $('claimCard').hidden=false;
+  $('claimTitle').textContent='待确认付款（'+cs.length+'）';
+  $('claims').replaceChildren(...cs.map(c=>{
+    const d=document.createElement('div'),t=document.createElement('div');
+    d.style.cssText='padding:10px 0;border-bottom:1px solid var(--line)';
+    t.style.whiteSpace='pre-line';
+    t.textContent=c.name+'（'+c.wechat+'，'+c.guests+' 人）\n'+'报告已付 $'+Number(c.amount).toFixed(2)+'\n备注码 '+c.code+' · 应缴 $'+Number(c.due).toFixed(2)+'，已缴 $'+Number(c.paid||0).toFixed(2)+'\n提交于 '+new Date(c.created_at).toLocaleString('zh-CN');
+    d.append(t);
+    [['确认到账',true],['退回',false]].forEach(([label,ok])=>{
+      const b=document.createElement('button');b.type='button';b.textContent=label;
+      b.style.cssText='margin:8px 8px 0 0;padding:8px 16px;border-radius:8px;border:1px solid var(--line);cursor:pointer;'+(ok?'background:var(--duke-blue);color:#fff':'background:#fff;color:#b3261e');
+      b.onclick=async()=>{
+        if(!ok&&!confirm('退回 '+c.name+' 的付款信息？'))return;
+        b.disabled=true;
+        try{await rpc('party_admin_claim_decide',{p_id:c.id,p_ok:ok});await pick();setMsg((ok?'✓ 已确认 ':'已退回 ')+c.name,'ok');}
+        catch(x){if(String(x.message).includes('gone')){await pick();setMsg('这条信息已变化，请看最新内容。','err');}else fail(x);}
+      };
+      d.append(b);
+    });
+    return d;
+  }));
+}
 async function loadCheck(){
   const id=$('sel').value, e=events.find(x=>x.id===id);
   $('checkCard').hidden=!id;
@@ -212,6 +241,7 @@ async function pick(){
   METHODS.forEach(preview);
   showPhotos(e?.id).catch(fail);
   $('checkQ').value='';$('checkMsg').textContent='';loadCheck().catch(fail);
+  loadClaims().catch(fail);
   $('share').hidden=!e; $('share').textContent='复制报名链接';
   list=e?await rpc('party_admin_list',{p_event:e.id}):[];
   const sum=s=>list.filter(r=>r.status===s).reduce((a,r)=>a+r.guests,0);
