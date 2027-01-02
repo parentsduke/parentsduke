@@ -101,21 +101,11 @@ table{width:100%;border-collapse:collapse;font-size:14px;} th,td{padding:8px 10p
 <div class="msg" id="msg" role="status"></div>
 <section id="panel" hidden>
 <div class="field"><label>活动</label><select id="sel"></select></div>
-<form class="card" id="orgCard" hidden><b>组织者名单</b><div id="orgs"></div>
-<div class="field"><label for="orgGrade">届次</label><select id="orgGrade" required><option value="">请选择…</option><option value="2030">Class of 2030</option><option value="2029">Class of 2029</option><option value="2028">Class of 2028</option><option value="2027">Class of 2027</option><option>往届</option><option>研究生</option><option>其他</option></select></div>
-<div class="field"><label for="orgWechat">微信昵称</label><input id="orgWechat" maxlength="60" required></div>
-<div class="field"><label for="orgName">姓名（必填）</label><input id="orgName" maxlength="50" required></div>
-<button class="btn">添加组织者</button></form>
+<button class="btn ghost" type="button" id="goCheck" hidden style="margin-bottom:14px">去签到</button>
 <div class="card" id="claimCard" hidden><b id="claimTitle">待确认付款</b><div id="claims"></div></div>
-<div class="card" id="checkCard" style="margin-bottom:16px"><b>现场签到</b>
-<div class="notice" id="checkStats"></div>
-<input type="search" id="checkQ" placeholder="输入编号或姓名">
-<button class="btn ghost" type="button" id="checkReload">刷新签到情况</button>
-<div class="msg" id="checkMsg" role="status"></div>
-<div id="checkList" style="max-height:360px;overflow-y:auto"></div></div>
 <style>#ev.folded>:not(.keep){display:none!important}#ev:not(.folded)>.only{display:none}</style>
 <form class="card" id="ev">
-<p class="keep only"><b>✓ 已保存</b></p>
+<p class="keep only"><b>✓ 活动内容已设置</b></p>
 <button class="btn ghost keep only" type="button" id="unfold">编辑活动内容</button>
 <div class="field"><label>标题</label><input id="title" required maxlength="100"></div>
 <div class="field"><label>时间</label><input type="datetime-local" id="starts"><p class="foot" id="startsOld"></p></div>
@@ -138,6 +128,17 @@ table{width:100%;border-collapse:collapse;font-size:14px;} th,td{padding:8px 10p
 <button class="btn ghost" id="tagsPdf" type="button">下载胸牌 PDF</button>
 <button class="btn ghost" id="tagsCsv" type="button">导出胸牌名单（每人一行）</button>
 <div class="wrap"><table id="table"></table></div>
+<div class="card" id="checkCard" style="margin-bottom:16px"><b>现场签到</b>
+<div class="notice" id="checkStats"></div>
+<input type="search" id="checkQ" placeholder="输入编号或姓名">
+<button class="btn ghost" type="button" id="checkReload">刷新签到情况</button>
+<div class="msg" id="checkMsg" role="status"></div>
+<div id="checkList" style="max-height:360px;overflow-y:auto"></div></div>
+<form class="card" id="orgCard" style="margin-top:16px" hidden><b>组织者名单</b><div id="orgs"></div>
+<div class="field"><label for="orgGrade">届次</label><select id="orgGrade" required><option value="">请选择…</option><option value="2030">Class of 2030</option><option value="2029">Class of 2029</option><option value="2028">Class of 2028</option><option value="2027">Class of 2027</option><option>往届</option><option>研究生</option><option>其他</option></select></div>
+<div class="field"><label for="orgWechat">微信昵称</label><input id="orgWechat" maxlength="60" required></div>
+<div class="field"><label for="orgName">姓名（必填）</label><input id="orgName" maxlength="50" required></div>
+<button class="btn">添加组织者</button></form>
 <div class="card" style="margin-top:16px"><b>活动照片</b><div id="photos"></div></div>
 </section></main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
@@ -274,13 +275,19 @@ function drawCheck(){
 }
 $('checkQ').oninput=drawCheck;
 $('checkReload').onclick=()=>loadCheck().catch(fail);
-let foldedId=null;
+let editing=false;
+// 已设置好的活动折叠放到页面底部；编辑时回到原位置
+function fold(on){
+  $('ev').classList.toggle('folded',on);
+  if(on) $('photos').parentNode.before($('ev')); else $('stats').before($('ev'));
+}
 async function pick(){
   events=await rpc('party_admin_events',{});
   const e=events.find(x=>x.id===$('sel').value);
   shown=e?e.version:null;
   $('ev').reset();
-  $('ev').classList.toggle('folded',!!e&&e.id===foldedId);
+  fold(!!e&&!editing);
+  $('goCheck').hidden=!e;
   if(e){['title','place','capacity'].forEach(k=>$(k).value=e[k]??'');$('closes').value=local(e.closes_at);$('show').checked=e.show_list;$('fee').value=e.fee;METHODS.forEach(k=>{$(k+'_text').value=e.pay?.[k]?.text||'';$(k+'_qr').value=e.pay?.[k]?.qr||'';});}
   const old=e?.starts||'', picked=/^\d{4}-\d\d-\d\d \d\d:\d\d$/.test(old);
   $('starts').value=picked?old.replace(' ','T'):'';
@@ -356,17 +363,17 @@ $('login').onsubmit=async ev=>{
   }catch(e){if(!jwt)setMsg('登录失败，请检查邮箱和密码。','err');else fail(e);}
 };
 ['starts','closes'].forEach(k=>$(k).onclick=()=>{try{$(k).showPicker();}catch(e){}});
-$('sel').onchange=()=>{foldedId=null;pick().catch(fail);};
-$('unfold').onclick=()=>{foldedId=null;$('ev').classList.remove('folded');};
+$('sel').onchange=()=>{editing=false;pick().catch(fail);};
+$('goCheck').onclick=()=>$('checkCard').scrollIntoView({behavior:'smooth'});
+$('unfold').onclick=()=>{editing=true;fold(false);$('ev').scrollIntoView();};
 $('ev').onsubmit=async ev=>{
   ev.preventDefault();
   const id=$('sel').value||'p'+Date.now().toString(36);
   try{
     await rpc('party_admin_save_v2',{p_id:id,p_version:$('sel').value?shown:null,p_title:$('title').value.trim(),p_starts:$('starts').value.replace('T',' ')||$('starts').dataset.old||'',p_place:$('place').value.trim(),p_closes:new Date($('closes').value).toISOString(),p_capacity:Number($('capacity').value)||null,p_show:$('show').checked,p_fee:Number($('fee').value)||0,p_pay:Object.fromEntries(METHODS.map(k=>[k,{text:$(k+'_text').value.trim(),qr:$(k+'_qr').value.trim()}]))});
     if(id!==$('sel').value) notify('新建活动：'+$('title').value.trim());
-    foldedId=id;
+    editing=false;
     await loadEvents(id);setMsg('✓ 已保存','ok');
-    $('ev').scrollIntoView({block:'center'});
   }catch(e){fail(e);}
 };
 $('share').onclick=()=>copy(new URL('party_signup.html?e='+encodeURIComponent($('sel').value),location.href).href,$('share'));
