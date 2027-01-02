@@ -169,7 +169,7 @@ async function pick(){
   const sum=s=>list.filter(r=>r.status===s).reduce((a,r)=>a+r.guests,0);
   $('stats').textContent='来：'+sum('yes')+' 人；已取消：'+list.filter(r=>r.status==='cancelled').length+' 户';
   const due=r=>r.status==='yes'?Number(e?.fee||0)*r.guests:0;
-  rows=[['编号','微信','姓名','状态','届次','人数','同行人','备注','更新时间','备注码','应缴','已缴'],...list.map(r=>[(r.nos||[]).join('、'),r.wechat,r.name+(list.filter(x=>x.name===r.name).length>1?'（同名）':''),LABEL[r.status],r.grade,r.guests,r.others.join('、'),r.note,new Date(r.updated_at).toLocaleString('zh-CN'),r.token.slice(0,6).toUpperCase(),due(r),r.paid])];
+  rows=[['编号','群昵称','姓名','状态','届次','人数','同行人','备注','更新时间','备注码','应缴','已缴'],...list.map(r=>[(r.nos||[]).join('、'),r.wechat,r.name+(list.filter(x=>x.name===r.name).length>1?'（同名）':''),LABEL[r.status],r.grade,r.guests,r.others.join('、'),r.note,new Date(r.updated_at).toLocaleString('zh-CN'),r.token.slice(0,6).toUpperCase(),due(r),r.paid])];
   $('table').replaceChildren();
   rows.forEach((cells,i)=>{
     const tr=$('table').insertRow();

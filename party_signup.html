@@ -102,7 +102,7 @@ table{width:100%;border-collapse:collapse;font-size:14px;} th,td{padding:8px 10p
 <form class="card" id="form" hidden>
 <p class="foot">一个家庭请由一人统一报名，家人填在同行人里。</p>
 <div class="field"><label for="name">您的姓名（必填）</label><input id="name" maxlength="50" required></div>
-<div class="field"><label for="wechat">微信号或微信群昵称（必填）</label><input id="wechat" maxlength="60" required></div>
+<div class="field"><label for="wechat">微信群昵称（必填）</label><input id="wechat" maxlength="60" required></div>
 <div class="field"><label for="grade">届次</label><select id="grade" required><option value="">请选择…</option></select></div>
 <div class="field"><label for="guests">参加人数（含本人）</label><select id="guests" required></select></div>
 <div class="field" id="tagsField" hidden><label>同行人姓名（用于胸牌，请填真实姓名）</label><div id="nametags"></div></div>
@@ -231,7 +231,7 @@ function showNos(me){$('nos').textContent=me&&me.nos?.length?'参加编号\n'+[m
 $('form').onsubmit=async e=>{
   e.preventDefault();
   const name=$('name').value.trim(), wechat=$('wechat').value.trim(), others=tags();
-  if(!name||!wechat||others.some(t=>!t)) return setMsg('请填写姓名和微信昵称','err');
+  if(!name||!wechat||others.some(t=>!t)) return setMsg('请填写姓名和微信群昵称','err');
   $('submit').disabled=true; setMsg('提交中…'); remember();
   try{
     await rpc('party_submit_v2',{p_event:EVENT,p_token:token,p_name:name,p_wechat:wechat,p_grade:$('grade').value,p_guests:Number($('guests').value),p_others:others,p_note:$('note').value.trim()});
