@@ -118,6 +118,7 @@ table{width:100%;border-collapse:collapse;font-size:14px;} th,td{padding:8px 10p
 </form>
 <div class="notice" id="stats"></div>
 <button class="btn ghost" id="export" type="button">导出 CSV</button>
+<button class="btn ghost" id="tagsCsv" type="button">导出胸牌名单（每人一行）</button>
 <div class="wrap"><table id="table"></table></div>
 <div class="card" style="margin-top:16px"><b>活动照片</b><div id="photos"></div></div>
 </section></main>
@@ -168,7 +169,7 @@ async function pick(){
   const sum=s=>list.filter(r=>r.status===s).reduce((a,r)=>a+r.guests,0);
   $('stats').textContent='来：'+sum('yes')+' 人；已取消：'+list.filter(r=>r.status==='cancelled').length+' 户';
   const due=r=>r.status==='yes'?Number(e?.fee||0)*r.guests:0;
-  rows=[['姓名','状态','届次','人数','同行人','备注','更新时间','备注码','应缴','已缴'],...list.map(r=>[r.name+(list.filter(x=>x.name===r.name).length>1?'（同名）':''),LABEL[r.status],r.grade,r.guests,r.others.join('、'),r.note,new Date(r.updated_at).toLocaleString('zh-CN'),r.token.slice(0,6).toUpperCase(),due(r),r.paid])];
+  rows=[['编号','微信','姓名','状态','届次','人数','同行人','备注','更新时间','备注码','应缴','已缴'],...list.map(r=>[(r.nos||[]).join('、'),r.wechat,r.name+(list.filter(x=>x.name===r.name).length>1?'（同名）':''),LABEL[r.status],r.grade,r.guests,r.others.join('、'),r.note,new Date(r.updated_at).toLocaleString('zh-CN'),r.token.slice(0,6).toUpperCase(),due(r),r.paid])];
   $('table').replaceChildren();
   rows.forEach((cells,i)=>{
     const tr=$('table').insertRow();
@@ -234,6 +235,13 @@ $('ev').onsubmit=async ev=>{
   }catch(e){fail(e);}
 };
 $('share').onclick=()=>copy(new URL('party_signup.html?e='+encodeURIComponent($('sel').value),location.href).href,$('share'));
+$('tagsCsv').onclick=()=>{
+  const people=list.filter(r=>r.status!=='cancelled').flatMap(r=>[r.name,...r.others].map((n,i)=>[r.nos?.[i]??'',n,r.name+' 家',r.grade])).sort((a,b)=>a[0]-b[0]);
+  const q=v=>{let s=String(v);if(/^[=+\-@\t\r]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"';};
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob(['\ufeff'+[['编号','姓名','家庭','届次'],...people].map(r=>r.map(q).join(',')).join('\r\n')],{type:'text/csv'}));
+  a.download=$('sel').value+'_胸牌.csv';a.click();
+};
 $('export').onclick=()=>{
   const cell=v=>{let s=String(v);if(/^[=+\-@\t\r]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"';};
   const a=document.createElement('a');
